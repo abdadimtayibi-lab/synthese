@@ -1,12 +1,15 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1f3a">
+<meta name="theme-color" content="#2563eb">
+<script>try{var _t=localStorage.getItem("synthese_theme");if(_t)document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><title>Synthèse Conformité Ferrage</title>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <style>
-:root{--bg:#eef2f8;--sf:#fff;--tx:#0f172a;--mu:#64748b;--bd:#dbe3ee;--ac:#0b1f3a;--ok:#16a34a;--or:#f59e0b;--ko:#dc2626}
-@media(prefers-color-scheme:dark){:root{--bg:#070b14;--sf:#111827;--tx:#f8fafc;--mu:#94a3b8;--bd:#243049}}
+:root{--bg:#e8f0ff;--sf:#fff;--tx:#0f172a;--mu:#5b6b85;--bd:#d3def5;--ac:#1d4ed8;--ac2:#06b6d4;--ok:#16a34a;--or:#f59e0b;--ko:#dc2626;--gr:linear-gradient(135deg,#6d28d9,#2563eb 55%,#06b6d4);--gb:#bbf7d0;--gt:#14532d;--ob:#fde68a;--ot:#78350f;--rb:#fecaca;--rt:#7f1d1d;--nb:#e2e8f0;--nt:#475569;--sh:0 6px 20px #2563eb22}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0a1020;--sf:#131c33;--tx:#f1f5f9;--mu:#9aa9c4;--bd:#243456;--ac:#3b82f6;--ac2:#22d3ee;--gb:#14532d;--gt:#bbf7d0;--ob:#78350f;--ot:#fde68a;--rb:#7f1d1d;--rt:#fecaca;--nb:#1e293b;--nt:#94a3b8;--sh:0 6px 20px #0006;color-scheme:dark;}}
+:root[data-theme=dark]{--bg:#0a1020;--sf:#131c33;--tx:#f1f5f9;--mu:#9aa9c4;--bd:#243456;--ac:#3b82f6;--ac2:#22d3ee;--gb:#14532d;--gt:#bbf7d0;--ob:#78350f;--ot:#fde68a;--rb:#7f1d1d;--rt:#fecaca;--nb:#1e293b;--nt:#94a3b8;--sh:0 6px 20px #0006;color-scheme:dark;}
+:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,Arial,sans-serif;padding-bottom:78px}
 header{position:sticky;top:0;z-index:5;background:var(--ac);color:#fff;padding:calc(10px + env(safe-area-inset-top,0)) 14px 10px}
 header h1{margin:0;font-size:15px}header .r{display:flex;gap:8px;margin-top:8px;align-items:center}
@@ -22,8 +25,19 @@ main{padding:12px;max-width:900px;margin:auto}.card{background:var(--sf);border:
 .f{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.f input,.f select,.f textarea{width:100%}.f .w{grid-column:1/-1}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--sf);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0)}nav button{flex:1;border:0;background:none;color:var(--mu);padding:10px 4px;font-weight:700;font-size:12px}nav button.on{color:#2563eb}
 .bp{background:var(--ac);color:#fff;border:0;border-radius:12px;padding:12px;font-weight:800;width:100%;margin-top:8px}.t{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0b1f3a;color:#fff;padding:8px 16px;border-radius:99px;z-index:20}
+
+body{background:radial-gradient(90% 40% at 50% -5%,#6d28d933,transparent 70%),radial-gradient(60% 35% at 100% 30%,#06b6d422,transparent 70%),var(--bg)}
+header{background:var(--gr);box-shadow:0 6px 24px #2563eb44}
+th{background:var(--gr)}.bp,.chip.on{background:var(--gr);border-color:transparent}
+.card,.k div{border-radius:16px;box-shadow:var(--sh)}
+.k div{border-top:4px solid #2563eb}.k div:nth-child(2){border-top-color:#06b6d4}.k div:nth-child(3){border-top-color:#dc2626}.k div:nth-child(4){border-top-color:#7c3aed}.k div:nth-child(5){border-top-color:#f59e0b}.k div:nth-child(6){border-top-color:#16a34a}
+.k b{background:none!important;font-size:26px}.k b.g{color:var(--ok)}.k b.o{color:var(--or)}.k b.r2{color:var(--ko)}
+.g{background:var(--gb);color:var(--gt)}.o{background:var(--ob);color:var(--ot)}.r2{background:var(--rb);color:var(--rt)}.n{background:var(--nb);color:var(--nt)}
+nav{box-shadow:0 -6px 20px #0002}nav button.on{color:var(--ac);border-top:3px solid var(--ac2)}
+h3{margin:14px 2px 6px;color:var(--ac);letter-spacing:.5px}.chip{box-shadow:var(--sh)}
+.v.OK{background:linear-gradient(135deg,#16a34a,#22c55e)}.v.NOK{background:linear-gradient(135deg,#dc2626,#f43f5e)}.v.NA{background:linear-gradient(135deg,#475569,#64748b)}
 </style></head><body>
-<header><h1>SYNTHÈSE CONFORMITÉ FERRAGE — F2</h1><div class="r"><input id="dt" type="date"><select id="sh"><option>A</option><option>B</option><option>N</option><option>Tous</option></select><span id="sy" style="flex:1;text-align:right;font-size:12px"></span><button id="cfg" aria-label="Cloud">☁️</button></div></header>
+<header><h1>SYNTHÈSE CONFORMITÉ FERRAGE — F2</h1><div class="r"><input id="dt" type="date"><select id="sh"><option>A</option><option>B</option><option>N</option><option>Tous</option></select><span id="sy" style="flex:1;text-align:right;font-size:12px"></span><button id="th" type="button" aria-label="Mode jour / nuit"></button><button id="cfg" aria-label="Cloud">☁️</button></div></header>
 <main id="m"></main>
 <nav><button data-v="d" class="on">📊<br>Dashboard</button><button data-v="s">📝<br>Saisie</button><button data-v="r">✅<br>Respect</button><button data-v="x">📤<br>Export</button></nav>
 <script>
@@ -82,6 +96,10 @@ z.file("xl/worksheets/sheet1.xml",d);z.file("xl/worksheets/sheet2.xml",a);z.file
 let w=await z.file("xl/workbook.xml").async("string");w=w.replace("<calcPr ",'<calcPr fullCalcOnLoad="1" ');z.file("xl/workbook.xml",w);
 const blob=await z.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),p=S.date.split("-"),l=document.createElement("a");
 l.href=URL.createObjectURL(blob);l.download=`Synthese_Conformite_Ferrage_K3_${p[2]}-${p[1]}-${p[0].slice(2)}.xlsx`;l.click();toast("Excel téléchargé ✔")}catch(e){toast("Export impossible : "+e.message)}}
+
+const isD=()=>{const t=document.documentElement.getAttribute("data-theme");return t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches};
+const paint=()=>{$("th").textContent=isD()?"☀️":"🌙";const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=isD()?"#0a1020":"#2563eb"};
+$("th").onclick=()=>{const n=isD()?"light":"dark";document.documentElement.setAttribute("data-theme",n);try{localStorage.setItem("synthese_theme",n)}catch(e){}paint()};paint();
 render();
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script></body></html>
