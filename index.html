@@ -476,7 +476,7 @@ if(mod==="f2"){
     const m=x.match(re);if(!m)return x;
     let attr=m[1].replace(/\s*t="[^"]*"/g,"");
     if(!num&&v!=="")attr+=' t="str"';
-    const vv=v===""||v==null?'<v/>':(num?`<v>${v}</v>`:`<v xml:space="preserve">${esc(v)}</v>`);
+    const vv=v===""||v==null?'<v/>':`<v>${esc(v)}</v>`;
     return x.replace(re,()=>`<c r="${ref}"${attr}><f>${m[2]}</f>${vv}</c>`);
   };
   pXml=setC(pXml,"C3",ser(S.date));
@@ -527,6 +527,15 @@ if(mod==="f2"){
 Object.entries(S.sr).forEach(([r,o])=>{const eq=S.shift==="Tous"?"B":S.shift,f=(o.bySh&&o.bySh[eq])||{};"EFGHIJK".split("").forEach(c=>{let v=(c>"G"?(f[c]||""):(o[c]||""));if(c==="J")v=ser(v);b=setC(b,c+r,v)})});
 z.file("xl/worksheets/sheet1.xml",a);z.file("xl/worksheets/sheet2.xml",b);z.file("xl/worksheets/sheet3.xml",d);
 let w=await z.file("xl/workbook.xml").async("string");w=w.replace("<calcPr ",'<calcPr fullCalcOnLoad="1" ');z.file("xl/workbook.xml",w);
+if(z.file("xl/calcChain.xml")){
+  z.remove("xl/calcChain.xml");
+  let ct=await z.file("[Content_Types].xml").async("string");
+  ct=ct.replace(/<Override[^>]*calcChain\.xml[^>]*\/>/g,"");
+  z.file("[Content_Types].xml",ct);
+  let rl=await z.file("xl/_rels/workbook.xml.rels").async("string");
+  rl=rl.replace(/<Relationship[^>]*calcChain\.xml[^>]*\/>/g,"");
+  z.file("xl/_rels/workbook.xml.rels",rl);
+}
 const blob=await z.generateAsync({type:"blob",compression:"DEFLATE",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),p=S.date.split("-"),l=document.createElement("a");
 l.href=URL.createObjectURL(blob);l.download=`Synthese_Conformite_Ferrage_${mod==="f2"?"K3":"P21"}_${p[2]}-${p[1]}-${p[0].slice(2)}.xlsx`;l.click();toast(T("ex_ok"))}catch(e){toast("Export impossible : "+e.message)}}
 
