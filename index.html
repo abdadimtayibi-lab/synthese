@@ -103,7 +103,7 @@ const I18N={
     set_rst:"Données locales ({m})",set_rst_d:"Restaurer les valeurs d'origine pour cette synthèse",set_rst_b:"🗑️ Réinitialiser",
     about:"À propos de l'application",
     about_d:"Application de suivi Conformité & Respect PDS Ferrage (F2/K3 : 301 contrôles, 50 respect — P21 : 135 contrôles, 50 respect). Export Excel et saisie 100% hors ligne.",
-    ver:"Version 2.1 · Hors ligne prêt",
+    ver:"Version 2.2 · Hors ligne prêt",
     rst_t:"⚠️ Réinitialiser {m}",rst_b:"Effacer les modifications locales de cette synthèse et restaurer les données par défaut ?",
     cancel:"Annuler",confirm:"Confirmer",on:"Activé",off:"Désactivé",
     tr_done:"Traduction terminée ✔",rst_done:"Données restaurées ✔",ex_ok:"Excel téléchargé ✔",
@@ -129,7 +129,7 @@ const I18N={
     set_rst:"البيانات المحلية ({m})",set_rst_d:"استرجاع البيانات الافتراضية لهذا القسم فقط",set_rst_b:"🗑️ إعادة تعيين",
     about:"حول التطبيق",
     about_d:"تطبيق تتبع المطابقة واحترام خطة المراقبة PDS Ferrage (قسم F2/K3: 301 نقطة فحص و50 معيار احترام — قسم P21: 135 نقطة فحص و50 معيار احترام). يعمل ويدعم تصدير Excel بدون إنترنت.",
-    ver:"الإصدار 2.1 · يعمل بدون إنترنت",
+    ver:"الإصدار 2.2 · يعمل بدون إنترنت",
     rst_t:"⚠️ إعادة تعيين {m}",rst_b:"هل تريد مسح التعديلات المحلية لهذا القسم واستعادة البيانات الافتراضية؟",
     cancel:"إلغاء",confirm:"تأكيد",on:"مفعّل",off:"معطّل",
     tr_done:"تمت الترجمة ✔",rst_done:"تمت استعادة البيانات ✔",ex_ok:"تم تحميل ملف Excel ✔",
@@ -460,7 +460,7 @@ if(mod==="f2"){
   a=setC(a,"E2",ser(S.date));a=setC(a,"G2",eq);
   Object.entries(S.sa).forEach(([r,o])=>{
     const res=o[eqCol]||"";
-    const f=(o.bySh&&o.bySh[eq])||{};
+    const f=(o.bySh&&o.bySh[eq])||(o.bySh?{}:o);
     a=setC(a,"L"+r,res);
     const nb=res==="NOK"?(f.M!==""&&f.M!=null?Number(f.M)||f.M:1):"";
     a=setC(a,"M"+r,nb);
@@ -484,7 +484,7 @@ if(mod==="f2"){
   const saActs=[];
   DATA.sa.forEach(item=>{
     const o=S.sa[item.r];if(!o)return;
-    const f=(o.bySh&&o.bySh[eq])||{};
+    const f=(o.bySh&&o.bySh[eq])||(o.bySh?{}:o);
     if((f.O||"").trim())saActs.push({u:item.u,eq,g:item.g,act:f.O||"",pil:f.P||"",del:ser(f.Q||""),st:f.R||"À faire"});
   });
   for(let idx=0;idx<8;idx++){
@@ -503,7 +503,7 @@ if(mod==="f2"){
     const o=S.sr[item.r];if(!o)return;
     const rCol={J:"E",K:"F",L:"G"}[eqCol]||"F";
     if(o[rCol]==="NOK"){
-      const f=(o.bySh&&o.bySh[eq])||{};
+      const f=(o.bySh&&o.bySh[eq])||(o.bySh?{}:o);
       srActs.push({u:item.u,eq,c:item.c,act:f.H||"",pil:f.I||"",del:ser(f.J||""),st:f.K||"À faire"});
     }
   });
@@ -522,7 +522,7 @@ if(mod==="f2"){
 }else{
   const eq=S.shift==="Tous"?"B":S.shift;
   d=setC(d,"B3",ser(S.date));d=setC(d,"D3",S.shift);
-  Object.entries(S.sa).forEach(([r,o])=>{const f=(o.bySh&&o.bySh[eq])||{};"JKLMNOPQ".split("").forEach(c=>{let v=(c>"L"?(f[c]||""):(o[c]||""));if(c==="P")v=ser(v);a=setC(a,c+r,v)})});
+  Object.entries(S.sa).forEach(([r,o])=>{const f=(o.bySh&&o.bySh[eq])||(o.bySh?{}:o);"JKLMNOPQ".split("").forEach(c=>{let v=(c>"L"?(f[c]||""):(o[c]||""));if(c==="P")v=ser(v);a=setC(a,c+r,v)})});
 }
 Object.entries(S.sr).forEach(([r,o])=>{const eq=S.shift==="Tous"?"B":S.shift,f=(o.bySh&&o.bySh[eq])||{};"EFGHIJK".split("").forEach(c=>{let v=(c>"G"?(f[c]||""):(o[c]||""));if(c==="J")v=ser(v);b=setC(b,c+r,v)})});
 z.file("xl/worksheets/sheet1.xml",a);z.file("xl/worksheets/sheet2.xml",b);z.file("xl/worksheets/sheet3.xml",d);
@@ -543,5 +543,5 @@ const isD=()=>{const t=document.documentElement.getAttribute("data-theme");retur
 const paint=()=>{$("th").textContent=isD()?"☀️":"🌙";const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=isD()?"#0a1020":"#2563eb"};
 $("th").onclick=()=>{const n=isD()?"light":"dark";document.documentElement.setAttribute("data-theme",n);try{localStorage.setItem("synthese_theme",n)}catch(e){}paint()};paint();
 render();
-if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>{if(r&&r.update)r.update()}).catch(()=>{}));
 </script></body></html>
