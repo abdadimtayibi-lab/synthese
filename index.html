@@ -262,32 +262,91 @@ function push(kind,r){if(!fb)return;const o=S[kind][r],fp=MODS[mod].fb;o.t=Date.
 async function pull(){if(!fb)return;const cur=mod,fp=MODS[cur].fb;try{const j=await(await fetch(`${fb}/${fp}.json`)).json();if(!j)return;let ch=0;["sa","sr"].forEach(k=>Object.entries(j[k]||{}).forEach(([r,o])=>{const l=STATES[cur][k][r];if(o&&(!l||(o.t||0)>(l.t||0))){STATES[cur][k][r]=o;ch++}}));if(ch){try{localStorage.setItem(MODS[cur].key,JSON.stringify(STATES[cur]))}catch(e){}if(cur===mod)render()}$("sy").textContent=T("fb_ok")}catch(e){$("sy").textContent=T("fb_off")}}
 function mat(rows,cols_,f,tot){return`<div class="sc"><table><tr><th>UEP</th>${cols_.map(c=>`<th>${esc(c)}</th>`).join("")}</tr>${rows.map(u=>`<tr><td>${esc(u)}</td>${cols_.map(c=>{const a=f(u,c);return`<td class="${cls(a)}">${pc(a)}</td>`}).join("")}</tr>`).join("")}<tr><td>Total</td>${cols_.map(c=>{const a=tot(c);return`<td class="${cls(a)}"><b>${pc(a)}</b></td>`}).join("")}</tr></table></div>`}
 function chBtn(){return`<div class="ch-bar"><button type="button" class="ch-dl" onclick="dlChart(this)">📸 ${lang==="ar"?"تحميل صورة":"Télécharger PNG"}</button></div>`}
+const XL_PAL=["#1f77b4","#ff7f0e","#2ca02c","#d62728","#9467bd","#8c564b","#e377c2","#7f7f7f","#bcbd22","#17becf","#0ea5e9","#f43f5e","#10b981","#a855f7"];
+function svgStackedLine(cats,series,title){
+  // series: [{name, vals:[...]}]
+  const W=620,pl=36,pr=16,pt=34,ph=150,pbBase=36;
+  const active=series.filter(s=>s.vals.some(v=>v>0));
+  const legItems=series.map((s,idx)=>({name:s.name,color:XL_PAL[idx%XL_PAL.length]}));
+  const perRow=cats.length>8?5:6;
+  const legRows=Math.ceil((legItems.length+1)/perRow);
+  const H=pt+ph+pbBase+legRows*16+10;
+  const pw=W-pl-pr,bw=pw/Math.max(1,cats.length);
+  const tots=cats.map((_,c)=>series.reduce((sum,s)=>sum+(s.vals[c]||0),0));
+  const rawMx=Math.max(4,...tots);
+  const step=rawMx<=10?2:rawMx<=25?5:rawMx<=60?10:20;
+  const mx=Math.ceil(rawMx/step)*step;
+  let g=`<rect x="0.5" y="0.5" width="${W-1}" height="${H-1}" rx="10" fill="#ffffff" stroke="#cbd5e1"/>`;
+  g+=`<text x="${W/2}" y="20" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">${esc(title||"")}</text>`;
+  for(let v=0;v<=mx;v+=step){
+    const y=pt+ph-(v/mx)*ph;
+    g+=`<line x1="${pl}" y1="${y.toFixed(1)}" x2="${W-pr}" y2="${y.toFixed(1)}" stroke="#cbd5e1" stroke-width="0.8"/>`;
+    g+=`<text x="${pl-5}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="9.5" font-weight="600" fill="#475569">${v}</text>`;
+  }
+  const pts=[];
+  let bars="";
+  cats.forEach((cat,ci)=>{
+    const cx=pl+ci*bw+bw/2,w=Math.min(44,Math.max(12,bw*0.58)),x=cx-w/2;
+    let yCur=pt+ph;
+    series.forEach((s,si)=>{
+      const val=s.vals[ci]||0;
+      if(val<=0)return;
+      const h=(val/mx)*ph,y=yCur-h,col=XL_PAL[si%XL_PAL.length];
+      bars+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${col}"/>`;
+      if(h>=10)bars+=`<text x="${cx.toFixed(1)}" y="${(y+h/2+3.5).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#0f172a">${val}</text>`;
+      yCur=y;
+    });
+    const tot=tots[ci],ty=pt+ph-(tot/mx)*ph;
+    pts.push({cx,ty,tot});
+    const short=cat.length>10?cat.slice(0,9)+"…":cat;
+    bars+=`<text x="${cx.toFixed(1)}" y="${pt+ph+14}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">${esc(short)}</text>`;
+  });
+  const linePts=pts.map(p=>`${p.cx.toFixed(1)},${p.ty.toFixed(1)}`).join(" ");
+  let line=`<polyline fill="none" stroke="#0f5266" stroke-width="1.8" points="${linePts}"/>`;
+  pts.forEach(p=>{
+    line+=`<circle cx="${p.cx.toFixed(1)}" cy="${p.ty.toFixed(1)}" r="2.8" fill="#0f5266"/>`;
+    if(p.tot>0)line+=`<text x="${p.cx.toFixed(1)}" y="${(p.ty-6).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a">${p.tot}</text>`;
+  });
+  // Legend
+  const allLeg=[...legItems,{name:"TOTAL",color:"#0f5266",isLine:true}];
+  let leg="";const colW=(W-24)/perRow;
+  allLeg.forEach((it,idx)=>{
+    const row=Math.floor(idx/perRow),col=idx%perRow;
+    const lx=14+col*colW,ly=pt+ph+28+row*16;
+    const nm=it.name.length>14?it.name.slice(0,13)+"…":it.name;
+    if(it.isLine){
+      leg+=`<line x1="${lx}" y1="${ly+4}" x2="${lx+14}" y2="${ly+4}" stroke="${it.color}" stroke-width="2"/><circle cx="${lx+7}" cy="${ly+4}" r="2.5" fill="${it.color}"/><text x="${lx+17}" y="${ly+7.5}" font-size="8.5" font-weight="700" fill="#334155">TOTAL</text>`;
+    }else{
+      leg+=`<rect x="${lx}" y="${ly}" width="11" height="7" fill="${it.color}"/><text x="${lx+14}" y="${ly+7}" font-size="8.5" font-weight="600" fill="#334155">${esc(nm)}</text>`;
+    }
+  });
+  return`<div class="ch-w" data-chart-title="${esc(title||"Graphique")}"><svg viewBox="0 0 ${W} ${H}" class="ch-s">${g}${bars}${line}${leg}</svg>${chBtn()}</div>`;
+}
 function svgBar(labels,vals,color,title){
-  const W=560,H=195,pl=32,pr=12,pt=22,pb=46,pw=W-pl-pr,ph=H-pt-pb;
-  const mx=Math.max(1,...vals),bw=pw/Math.max(1,labels.length);
-  let g="";
-  for(let i=0;i<=4;i++){const y=pt+ph-(ph*i/4),yv=Math.round(mx*i/4);g+=`<line x1="${pl}" y1="${y}" x2="${W-pr}" y2="${y}" class="ch-g"/><text x="${pl-5}" y="${y+4}" text-anchor="end" class="ch-t">${yv}</text>`}
-  const bars=labels.map((lb,i)=>{
-    const v=vals[i]||0,h=(v/mx)*ph,x=pl+i*bw+bw*0.18,w=Math.max(8,bw*0.64),y=pt+ph-h;
-    const short=lb.length>11?lb.slice(0,10)+"…":lb;
-    return`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(0,h).toFixed(1)}" rx="5" fill="${color}" opacity="0.9"/><text x="${(x+w/2).toFixed(1)}" y="${(y-5).toFixed(1)}" text-anchor="middle" class="ch-v">${v}</text><text x="${(x+w/2).toFixed(1)}" y="${H-10}" text-anchor="middle" class="ch-t" transform="rotate(-18 ${(x+w/2).toFixed(1)} ${H-10})">${esc(short)}</text>`;
-  }).join("");
-  return`<div class="ch-w" data-chart-title="${esc(title||"Graphique")}"><svg viewBox="0 0 ${W} ${H}" class="ch-s">${g}${bars}</svg>${chBtn()}</div>`;
+  return svgStackedLine(labels,[{name:"Défauts",vals}],title);
 }
 function svgPareto(items,title){
   if(!items.length)return"";
-  const top=items.slice(0,8),W=560,H=226,pl=32,pr=36,pt=26,pb=66,pw=W-pl-pr,ph=H-pt-pb;
-  const tot=top.reduce((s,x)=>s+x.v,0)||1,mx=Math.max(1,...top.map(x=>x.v)),bw=pw/top.length;
-  let g="",cum=0,pts=[],pcts=[];
-  for(let i=0;i<=4;i++){const y=pt+ph-(ph*i/4);g+=`<line x1="${pl}" y1="${y}" x2="${W-pr}" y2="${y}" class="ch-g"/><text x="${pl-5}" y="${y+4}" text-anchor="end" class="ch-t">${Math.round(mx*i/4)}</text><text x="${W-pr+5}" y="${y+4}" text-anchor="start" class="ch-t">${i*25}%</text>`}
+  const top=items.slice(0,10),W=620,H=245,pl=40,pr=40,pt=34,pb=76,pw=W-pl-pr,ph=H-pt-pb;
+  const tot=top.reduce((s,x)=>s+x.v,0)||1,mx=Math.max(2,...top.map(x=>x.v)),bw=pw/top.length;
+  let g=`<rect x="0.5" y="0.5" width="${W-1}" height="${H-1}" rx="10" fill="#ffffff" stroke="#cbd5e1"/>`;
+  g+=`<text x="${W/2}" y="20" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">${esc(title||"")}</text>`;
+  g+=`<text x="12" y="${pt+ph/2}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#475569" transform="rotate(-90 12 ${pt+ph/2})">Nombre de cas</text>`;
+  let cum=0,pts=[],pcts=[];
+  for(let i=0;i<=5;i++){
+    const y=pt+ph-(ph*i/5);
+    g+=`<line x1="${pl}" y1="${y.toFixed(1)}" x2="${W-pr}" y2="${y.toFixed(1)}" stroke="#cbd5e1" stroke-width="0.8"/>`;
+    g+=`<text x="${pl-5}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="9.5" font-weight="600" fill="#475569">${Math.round(mx*i/5)}</text>`;
+    g+=`<text x="${W-pr+5}" y="${(y+3.5).toFixed(1)}" text-anchor="start" font-size="9.5" font-weight="600" fill="#475569">${i*20}%</text>`;
+  }
   const bars=top.map((it,i)=>{
     cum+=it.v;const pct=cum/tot,h=(it.v/mx)*ph,x=pl+i*bw+bw*0.18,w=Math.max(10,bw*0.64),y=pt+ph-h;
     const cy=pt+ph-pct*ph,cx=x+w/2;pts.push(`${cx.toFixed(1)},${cy.toFixed(1)}`);pcts.push(Math.round(pct*100)+"%");
-    const short=it.lbl.length>13?it.lbl.slice(0,12)+"…":it.lbl;
-    return`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(0,h).toFixed(1)}" rx="5" fill="#2563eb" opacity="0.88"/><text x="${cx.toFixed(1)}" y="${(y-5).toFixed(1)}" text-anchor="middle" class="ch-v">${it.v}</text><text x="${cx.toFixed(1)}" y="${H-24}" text-anchor="middle" class="ch-t" transform="rotate(-18 ${cx.toFixed(1)} ${H-24})">${esc(short)}</text>`;
+    const short=it.lbl.length>15?it.lbl.slice(0,14)+"…":it.lbl;
+    return`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(0,h).toFixed(1)}" fill="#1f77b4"/><text x="${cx.toFixed(1)}" y="${(y-4).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a">${it.v}</text><text x="${cx.toFixed(1)}" y="${pt+ph+14}" text-anchor="end" font-size="8.5" font-weight="600" fill="#334155" transform="rotate(-28 ${cx.toFixed(1)} ${pt+ph+14})">${esc(short)}</text>`;
   }).join("");
-  const line=`<polyline fill="none" stroke="#f59e0b" stroke-width="2.5" points="${pts.join(" ")}"/>`+pts.map((p,i)=>{const[cx,cy]=p.split(",");return`<circle cx="${cx}" cy="${cy}" r="3.5" fill="#f59e0b"/><text x="${cx}" y="${(parseFloat(cy)-7).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="800" fill="#b45309">${pcts[i]}</text>`}).join("");
-  const leg=`<rect x="180" y="${H-13}" width="10" height="10" rx="2" fill="#2563eb"/><text x="194" y="${H-4}" class="ch-t">Nombre de cas</text><circle cx="298" cy="${H-8}" r="4.5" fill="#f59e0b"/><text x="307" y="${H-4}" class="ch-t">% cumulé</text>`;
+  const line=`<polyline fill="none" stroke="#ff7f0e" stroke-width="2.3" points="${pts.join(" ")}"/>`+pts.map((p,i)=>{const[cx,cy]=p.split(",");return`<circle cx="${cx}" cy="${cy}" r="3.2" fill="#ff7f0e"/><text x="${cx}" y="${(parseFloat(cy)-6).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a">${pcts[i]}</text>`}).join("");
+  const leg=`<rect x="220" y="${H-16}" width="12" height="8" fill="#1f77b4"/><text x="236" y="${H-8}" font-size="9.5" font-weight="600" fill="#334155">Nombre de cas</text><line x1="322" y1="${H-12}" x2="338" y2="${H-12}" stroke="#ff7f0e" stroke-width="2.2"/><circle cx="330" cy="${H-12}" r="3" fill="#ff7f0e"/><text x="342" y="${H-8}" font-size="9.5" font-weight="600" fill="#334155">% cumulé</text>`;
   return`<div class="ch-w" data-chart-title="${esc(title||"Pareto")}"><svg viewBox="0 0 ${W} ${H}" class="ch-s">${g}${bars}${line}${leg}</svg>${chBtn()}</div>`;
 }
 function renderChartToPng(wrap){
@@ -396,16 +455,23 @@ function k3Dash(a,b,n,op,er){
   const topWeekHtml=topWeek.slice(0,8).map((x,i)=>`<div class="m"><b>#${i+1}</b> · ${esc(x.t)} — <b style="color:var(--ko)">${x.v}</b></div>`).join("")||T("none");
 
   const eq=S.shift==="Tous"?"A/B/C":S.shift;
-  const t1=(lang==="ar"?"المتابعة الأسبوعية للعيوب PDS":"SUIVI HEBDOMADAIRE DES DÉFAUTS PDS")+" · "+S.date+" (EQ: "+eq+")";
-  const t2=(lang==="ar"?"أبرز عيوب اليوم":"TOP DÉFAUTS DU JOUR")+" · "+S.date+" (EQ: "+eq+")";
-  const t3=(lang==="ar"?"متابعة العيوب حسب اليوم":"SUIVI PAR JOUR DES DÉFAUTS PDS — "+K3_ARCH.sem);
-  const t4=(lang==="ar"?"أبرز عيوب الأسبوع":"TOP DÉFAUTS DE LA SEMAINE — "+K3_ARCH.sem);
+  const t1=(lang==="ar"?"المتابعة الأسبوعية للعيوب PDS":"Suivi hebdomadaire des défauts PDS")+" "+S.date+" EQ: "+eq;
+  const t2=(lang==="ar"?"أبرز عيوب اليوم":"TOP DÉFAUTS DU JOUR")+" "+S.date+" (EQ: "+eq+")";
+  const t3=(lang==="ar"?"متابعة العيوب حسب اليوم":"SUIVI PAR JOUR DES DÉFAUTS PDS — "+K3_ARCH.sem+" — par unité");
+  const t4=(lang==="ar"?"متابعة العيوب حسب الأسبوع":"SUIVI PAR SEMAINE DES DÉFAUTS PDS — par unité");
+  const t5=(lang==="ar"?"أبرز عيوب الأسبوع":"DIAGRAMME DE PARETO — TOP DÉFAUTS DE LA SEMAINE");
+  const s1Series=techs.map((t,j)=>({name:t,vals:ueps.map((_,i)=>matD[i][j])}));
+  const dayData=K3_ARCH.days.map((d,idx)=>K3_ARCH.uep[d]||(idx===firstEmpty?rowTot:ueps.map(()=>0)));
+  const s2Series=ueps.map((u,i)=>({name:u,vals:dayData.map(arr=>arr[i]||0)}));
+  const wkCats=["S50","S51","S52","S01","S02","S03","S04","S05","S06","S07","S08","S09"];
+  const s4Series=ueps.map((u,i)=>({name:u,vals:wkCats.map((w,wi)=>wi===0?(weekUepTot[i]||0):0)}));
   return`<div class="k"><div><span>${T("k_conf")}</span><b class="${cls(rt(a))}">${pc(rt(a))}</b></div><div><span>${T("k_real")}</span><b>${a[0]+a[1]} / ${n}</b></div><div><span>${T("k_ec")}</span><b>${a[1]}</b></div><div><span>${T("k_resp")}</span><b class="${cls(rt(b))}">${pc(rt(b))}</b></div><div><span>${T("k_er")}</span><b>${b[1]}</b></div><div><span>${T("k_op")}</span><b>${op}</b></div></div>
 <button type="button" class="ch-all" onclick="dlAllCharts()">📸 ${lang==="ar"?"تحميل صور جميع المبيانات (PNG)":"Télécharger tous les graphiques (PNG)"}</button>
-<h3>${esc(t1)}</h3><div class="card">${defTable}${svgBar(ueps,rowTot,"#dc2626",t1)}</div>
-<h3>${esc(t2)}</h3><div class="card">${topDayHtml}${svgPareto(topDay.map(x=>({lbl:x.u+"·"+x.t,v:x.v})),t2)}</div>
-<h3>${esc(t3)}</h3><div class="card">${dayTable}${svgBar(K3_ARCH.days,K3_ARCH.days.map((d,idx)=>{const arr=K3_ARCH.uep[d]||(idx===firstEmpty?rowTot:null);return arr?arr.reduce((x,y)=>x+y,0):0}),"#7c3aed",t3)}</div>
-<h3>${esc(t4)}</h3><div class="card">${topWeekHtml}${svgPareto(topWeek.map(x=>({lbl:x.t,v:x.v})),t4)}</div>
+<h3>${esc(t1)}</h3><div class="card">${defTable}${svgStackedLine(ueps,s1Series,t1)}</div>
+<h3>${esc(t2)}</h3><div class="card">${topDayHtml}${svgPareto(topDay.map(x=>({lbl:x.u+" – "+x.t,v:x.v})),t2)}</div>
+<h3>${esc(t3)}</h3><div class="card">${dayTable}${svgStackedLine(K3_ARCH.days,s2Series,t3)}</div>
+<h3>${esc(t4)}</h3><div class="card">${svgStackedLine(wkCats,s4Series,t4)}</div>
+<h3>${esc(t5)}</h3><div class="card">${topWeekHtml}${svgPareto(topWeek.map(x=>({lbl:x.t,v:x.v})),t5)}</div>
 <h3>${T("h_resp")}</h3><div class="card">${mat(DATA.uep,DATA.crit,(u,c)=>rt(agr(r=>r.u===u&&r.c===c)),c=>rt(agr(r=>r.c===c)))}</div>
 <h3>${T("h_er")}</h3><div class="card">${er.map(x=>`<div class="m"><b>${esc(x.r.u)}</b> · ${esc(x.r.c)} (${esc(x.sh)}) — ${esc(getShFields("sr",x.r.r,x.sh).H)}</div>`).join("")||T("none")}</div>`;
 }
