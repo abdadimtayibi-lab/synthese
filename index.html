@@ -349,6 +349,74 @@ function svgPareto(items,title){
   const leg=`<rect x="220" y="${H-16}" width="12" height="8" fill="#1f77b4"/><text x="236" y="${H-8}" font-size="9.5" font-weight="600" fill="#334155">Nombre de cas</text><line x1="322" y1="${H-12}" x2="338" y2="${H-12}" stroke="#ff7f0e" stroke-width="2.2"/><circle cx="330" cy="${H-12}" r="3" fill="#ff7f0e"/><text x="342" y="${H-8}" font-size="9.5" font-weight="600" fill="#334155">% cumulé</text>`;
   return`<div class="ch-w" data-chart-title="${esc(title||"Pareto")}"><svg viewBox="0 0 ${W} ${H}" class="ch-s">${g}${bars}${line}${leg}</svg>${chBtn()}</div>`;
 }
+function svgWrapTxt(s,maxCh){
+  const words=String(s||"").trim().split(/\s+/).filter(Boolean);
+  if(!words.length)return[""];
+  const lines=[];let cur="";
+  words.forEach(w=>{
+    if(!cur){cur=w}
+    else if((cur+" "+w).length<=maxCh){cur+=" "+w}
+    else{lines.push(cur);cur=w}
+  });
+  if(cur)lines.push(cur);
+  return lines.slice(0,3);
+}
+function svgPlanAction(saActs,srActs,eq,dateStr,title){
+  const W=920,cols=[52,58,48,220,270,118,74,80];
+  const xs=[0];cols.forEach((w,i)=>xs.push(xs[i]+w));
+  const p=dateStr.split("-");const dFmt=p.length===3?`${p[2]}/${p[1]}/${p[0]}`:dateStr;
+  const stStyle=st=>st==="Clôturé"?{bg:"#dcfce7",fg:"#166534"}:st==="En cours"?{bg:"#fef08a",fg:"#854d0e"}:{bg:"#fecaca",fg:"#991b1b"};
+  const buildSec=(secTitle,rows,startY)=>{
+    let y=startY,out="";
+    out+=`<rect x="0" y="${y}" width="${W}" height="28" fill="#1b2a4a"/><text x="${W/2}" y="${y+19}" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">${esc(secTitle)}</text>`;
+    y+=28;
+    out+=`<rect x="0" y="${y}" width="64" height="22" fill="#1e3a5f" stroke="#cbd5e1" stroke-width="0.6"/><text x="32" y="${y+15}" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">Date :</text>`;
+    out+=`<rect x="64" y="${y}" width="110" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.6"/><text x="119" y="${y+15}" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">${esc(dFmt)}</text>`;
+    out+=`<rect x="174" y="${y}" width="${W-174-154}" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.6"/>`;
+    out+=`<rect x="${W-154}" y="${y}" width="74" height="22" fill="#1e3a5f" stroke="#cbd5e1" stroke-width="0.6"/><text x="${W-117}" y="${y+15}" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">Équipe :</text>`;
+    out+=`<rect x="${W-80}" y="${y}" width="80" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.6"/><text x="${W-40}" y="${y+15}" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">${esc(eq)}</text>`;
+    y+=22;
+    const hdrs=["N°","Unité","Équipe","Contrôle concerné","Action","Pilote","Délai","Etat"];
+    hdrs.forEach((h,i)=>{
+      out+=`<rect x="${xs[i]}" y="${y}" width="${cols[i]}" height="24" fill="#1e3a5f" stroke="#cbd5e1" stroke-width="0.6"/><text x="${xs[i]+cols[i]/2}" y="${y+16}" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">${esc(h)}</text>`;
+    });
+    y+=24;
+    if(!rows.length){
+      out+=`<rect x="0" y="${y}" width="${W}" height="26" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.6"/><text x="${W/2}" y="${y+17}" text-anchor="middle" font-size="10" fill="#64748b">—</text>`;
+      return{svg:out,y:y+26};
+    }
+    rows.forEach((r,idx)=>{
+      const l1=svgWrapTxt(r.ctrl,36),l2=svgWrapTxt(r.act,44),l3=svgWrapTxt(r.pil,16);
+      const maxL=Math.max(l1.length,l2.length,l3.length,1);
+      const rh=Math.max(26,maxL*13+10),bg=idx%2===0?"#ffffff":"#f8fafc";
+      const vals=[String(idx+1),r.u,r.eq,l1,l2,l3,r.del||"",r.st||"À faire"];
+      vals.forEach((v,ci)=>{
+        const stC=ci===7?stStyle(v):null;
+        out+=`<rect x="${xs[ci]}" y="${y}" width="${cols[ci]}" height="${rh}" fill="${stC?stC.bg:bg}" stroke="#cbd5e1" stroke-width="0.6"/>`;
+        if(Array.isArray(v)){
+          const ty=y+(rh-(v.length-1)*13)/2+3.5;
+          v.forEach((ln,li)=>{
+            const align=ci===5?"middle":"start",tx=ci===5?xs[ci]+cols[ci]/2:xs[ci]+6;
+            out+=`<text x="${tx}" y="${(ty+li*13).toFixed(1)}" text-anchor="${align}" font-size="9.5" fill="#0f172a">${esc(ln)}</text>`;
+          });
+        }else{
+          const fw=(ci===0||ci===7)?"700":"500",fc=stC?stC.fg:"#0f172a";
+          out+=`<text x="${xs[ci]+cols[ci]/2}" y="${(y+rh/2+3.5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="${fw}" fill="${fc}">${esc(v)}</text>`;
+        }
+      });
+      y+=rh;
+    });
+    return{svg:out,y};
+  };
+  let body="",curY=0;
+  const s1=buildSec("PLAN D'ACTION",saActs,curY);body+=s1.svg;curY=s1.y;
+  if(srActs.length){
+    curY+=14;
+    const s2=buildSec("PLAN D'ACTION — RESPECT DU PLAN DE SURVEILLANCE",srActs,curY);body+=s2.svg;curY=s2.y;
+  }
+  const H=Math.max(90,curY+2);
+  return`<div class="ch-w" data-chart-title="${esc(title||"Plan d'action")}"><svg viewBox="0 0 ${W} ${H}" class="ch-s" style="min-width:560px">${body}</svg>${chBtn()}</div>`;
+}
 function renderChartToPng(wrap){
   return new Promise((resolve,reject)=>{
     const svg=wrap&&wrap.querySelector("svg");if(!svg)return reject(new Error("No SVG"));
@@ -366,7 +434,7 @@ function renderChartToPng(wrap){
     const url=URL.createObjectURL(svgBlob);
     const img=new Image();
     img.onload=()=>{
-      const sc=3,pad=24,hdr=48,cw=sw*sc+pad*2,ch=sh*sc+pad*2+hdr;
+      const sc=sw>700?2:3,pad=24,hdr=48,cw=sw*sc+pad*2,ch=sh*sc+pad*2+hdr;
       const cv=document.createElement("canvas");cv.width=cw;cv.height=ch;
       const ctx=cv.getContext("2d");
       ctx.fillStyle="#ffffff";ctx.fillRect(0,0,cw,ch);
@@ -473,7 +541,8 @@ function k3Dash(a,b,n,op,er){
 <h3>${esc(t4)}</h3><div class="card">${svgStackedLine(wkCats,s4Series,t4)}</div>
 <h3>${esc(t5)}</h3><div class="card">${topWeekHtml}${svgPareto(topWeek.map(x=>({lbl:x.t,v:x.v})),t5)}</div>
 <h3>${T("h_resp")}</h3><div class="card">${mat(DATA.uep,DATA.crit,(u,c)=>rt(agr(r=>r.u===u&&r.c===c)),c=>rt(agr(r=>r.c===c)))}</div>
-<h3>${T("h_er")}</h3><div class="card">${er.map(x=>`<div class="m"><b>${esc(x.r.u)}</b> · ${esc(x.r.c)} (${esc(x.sh)}) — ${esc(getShFields("sr",x.r.r,x.sh).H)}</div>`).join("")||T("none")}</div>`;
+<h3>${T("h_er")}</h3><div class="card">${er.map(x=>`<div class="m"><b>${esc(x.r.u)}</b> · ${esc(x.r.c)} (${esc(x.sh)}) — ${esc(getShFields("sr",x.r.r,x.sh).H)}</div>`).join("")||T("none")}</div>
+<h3>${lang==="ar"?"خطة العمل (Plan d'action)":"PLAN D'ACTION"} · ${esc(S.date)} (EQ: ${esc(eq)})</h3><div class="card">${(()=>{const paSa=[],paSr=[];DATA.sa.forEach(it=>{const o=S.sa[it.r];if(!o)return;activeShifts().forEach(sh=>{if(o[SC[sh]]==="NOK"){const f=getShFields("sa",it.r,sh);if((f.O||"").trim())paSa.push({u:it.u,eq:sh,ctrl:it.g,act:f.O||"",pil:f.P||"",del:f.Q||"",st:f.R||"À faire"})}})});DATA.re.forEach(it=>{const o=S.sr[it.r];if(!o)return;activeShifts().forEach(sh=>{if(o[RC[sh]]==="NOK"){const f=getShFields("sr",it.r,sh);if((f.H||"").trim()||(f.I||"").trim())paSr.push({u:it.u,eq:sh,ctrl:it.c,act:f.H||"",pil:f.I||"",del:f.J||"",st:f.K||"À faire"})}})});return svgPlanAction(paSa,paSr,eq,S.date,"PLAN D'ACTION · "+S.date+" (EQ: "+eq+")")})()}</div>`;
 }
 function dash(){const a=agg(()=>1),b=agr(()=>1),n=DATA.sa.filter(r=>r.g).length*cols().length;
 const sK=mod==="f2"?"R":"Q",pK=mod==="f2"?"O":"N";
