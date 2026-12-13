@@ -56,6 +56,9 @@ main{padding:12px;max-width:900px;margin:auto}.card{background:var(--sf);border:
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}.chip{flex:none;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:99px;padding:6px 12px;font-weight:700}.chip.on{background:var(--ac);color:#fff}
 .it h4{margin:0 0 4px;font-size:14px}.m{color:var(--mu);font-size:12px}.bt{display:flex;gap:6px;margin-top:8px;align-items:center}.bt span{font-size:11px;color:var(--mu);width:34px}
 .v{flex:1;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);color:var(--mu);font-weight:800}.v.OK{background:var(--ok);color:#fff}.v.NOK{background:var(--ko);color:#fff}.v.NA{background:#64748b;color:#fff}.v.dim{opacity:.35}
+.pdpb{padding:5px 9px;border-radius:10px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.14);color:#fff;font-size:11px;font-weight:800;cursor:pointer;letter-spacing:.3px}
+.pdpb.on{background:#f59e0b;border-color:#fbbf24;color:#111827;box-shadow:0 2px 8px rgba(245,158,11,.4)}
+.pdp-ban{background:rgba(245,158,11,.14);border:1px solid #f59e0b;color:var(--fg);border-radius:12px;padding:10px 12px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}
 .f{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.f input,.f select,.f textarea{width:100%}.f .w{grid-column:1/-1}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--sf);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0);z-index:20}nav button{flex:1;border:0;background:none;color:var(--mu);padding:8px 2px;font-weight:700;font-size:11px;line-height:1.25}nav button.on{color:#2563eb}
 .sup-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
@@ -115,7 +118,7 @@ nav button{transition:color .15s ease}nav button.on{color:var(--ac);border-top:3
 .ch-all{background:var(--gr);box-shadow:var(--sh)}
 .chip{border-radius:999px;font-size:12px;padding:6px 13px}
 </style></head><body>
-<header><div class="htop"><h1 id="ht">SYNTHÈSE CONFORMITÉ FERRAGE — F2</h1><button id="setb" type="button" aria-label="Paramètres">⚙️</button></div><div class="sw" role="tablist" aria-label="Choisir la synthèse"><button type="button" class="swb on" data-mod="f2">🏭 K3</button><button type="button" class="swb" data-mod="p21">🚗 P21</button></div><div class="r"><input id="dt" type="date"><select id="sh"><option>A</option><option>B</option><option>N</option><option>Tous</option></select><span id="sy" style="flex:1;text-align:right;font-size:12px"></span><button id="th" type="button" aria-label="Mode jour / nuit"></button><button id="cfg" aria-label="Cloud">☁️</button></div></header>
+<header><div class="htop"><h1 id="ht">SYNTHÈSE CONFORMITÉ FERRAGE — F2</h1><button id="setb" type="button" aria-label="Paramètres">⚙️</button></div><div class="sw" role="tablist" aria-label="Choisir la synthèse"><button type="button" class="swb on" data-mod="f2">🏭 K3</button><button type="button" class="swb" data-mod="p21">🚗 P21</button></div><div class="r"><input id="dt" type="date"><select id="sh"><option>A</option><option>B</option><option>N</option><option>Tous</option></select><button id="pdp_b" type="button" class="pdpb">PDP</button><span id="sy" style="flex:1;text-align:right;font-size:12px"></span><button id="th" type="button" aria-label="Mode jour / nuit"></button><button id="cfg" aria-label="Cloud">☁️</button></div></header>
 <main id="m"></main>
 <nav><button data-v="d" class="on">📊<br><span>Dashboard</span></button><button data-v="s">📝<br><span>Saisie</span></button><button data-v="r">✅<br><span>Respect</span></button><button data-v="x">📤<br><span>Export</span></button></nav>
 <script>
@@ -298,7 +301,7 @@ function logAudit(entry){
 }
 function sbHdr(prefer){const h={"apikey":sbKey,"Content-Type":"application/json"};if(sbKey.startsWith("eyJ"))h["Authorization"]="Bearer "+sbKey;if(prefer)h["Prefer"]=prefer;return h}
 function sbUpsert(id,data){return fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify({id,data,updated_at:new Date().toISOString()})})}
-const saveHist=()=>{try{const h=HISTS[mod];const snap={date:S.date,shift:S.shift,sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:Date.now()};h[S.date]=snap;const ks=Object.keys(h).sort();while(ks.length>45){delete h[ks.shift()]}localStorage.setItem(MODS[mod].key+"_hist",JSON.stringify(h));if(sbUrl&&sbKey){sbUpsert(`${MODS[mod].fb}_hist_${S.date}`,snap).catch(()=>{})}else if(fb){fetch(`${fb}/${MODS[mod].fb}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).catch(()=>{})}}catch(e){}};
+const saveHist=()=>{try{const h=HISTS[mod];const snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:Date.now()};h[S.date]=snap;const ks=Object.keys(h).sort();while(ks.length>45){delete h[ks.shift()]}localStorage.setItem(MODS[mod].key+"_hist",JSON.stringify(h));if(sbUrl&&sbKey){sbUpsert(`${MODS[mod].fb}_hist_${S.date}`,snap).catch(()=>{})}else if(fb){fetch(`${fb}/${MODS[mod].fb}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).catch(()=>{})}}catch(e){}};
 const save=()=>{try{localStorage.setItem(MODS[mod].key,JSON.stringify(S))}catch(e){}saveHist()};
 function blankDay(){
   const d=MODS[mod].data,sa={},sr={},shs=mod==="f2"?["A","B","C"]:["A","B"];
@@ -320,8 +323,8 @@ function blankDay(){
   });
   return{sa,sr};
 }
-function switchDate(nd){if(!nd||nd===S.date)return;save();S.date=nd;$("dt").value=nd;const h=HISTS[mod][nd];if(h&&h.sa&&h.sr){S.sa=JSON.parse(JSON.stringify(h.sa));S.sr=JSON.parse(JSON.stringify(h.sr));toast((lang==="ar"?"تم فتح أرشيف يوم ":"Archive du ")+nd)}else{const b=blankDay();S.sa=b.sa;S.sr=b.sr;toast((lang==="ar"?"يوم جديد: ":"Nouveau jour : ")+nd)}try{localStorage.setItem(MODS[mod].key,JSON.stringify(S))}catch(e){}render()}
-function isoWeekInfo(ds){const d=new Date((ds||S.date)+"T12:00:00");if(isNaN(d))return{sem:K3_ARCH.sem,dayIdx:0,dates:[]};const day=(d.getDay()+6)%7;const mon=new Date(d);mon.setDate(d.getDate()-day);const dates=[];for(let i=0;i<6;i++){const x=new Date(mon);x.setDate(mon.getDate()+i);dates.push(x.toISOString().slice(0,10))}const thu=new Date(d);thu.setDate(d.getDate()+3-day);const yStart=new Date(thu.getFullYear(),0,1);const wn=Math.ceil((((thu-yStart)/86400000)+1)/7);return{sem:"S"+String(wn).padStart(2,"0"),dayIdx:day,dates}}
+function switchDate(nd){if(!nd||nd===S.date)return;save();let srcSa=S.sa||{},srcSr=S.sr||{};if(S.pdp){const pk=Object.keys(HISTS[mod]).filter(k=>k<nd&&HISTS[mod][k]&&!HISTS[mod][k].pdp&&HISTS[mod][k].sa).sort().reverse();if(pk.length){srcSa=HISTS[mod][pk[0]].sa;srcSr=HISTS[mod][pk[0]].sr;}}const prevSa=JSON.parse(JSON.stringify(srcSa)),prevSr=JSON.parse(JSON.stringify(srcSr));S.date=nd;$("dt").value=nd;const h=HISTS[mod][nd];if(h&&h.sa&&h.sr){S.sa=JSON.parse(JSON.stringify(h.sa));S.sr=JSON.parse(JSON.stringify(h.sr));S.pdp=Boolean(h.pdp);toast((lang==="ar"?"تم فتح أرشيف يوم ":"Archive du ")+nd+(S.pdp?" (PDP)":""))}else{S.sa=prevSa;S.sr=prevSr;S.pdp=false;toast((lang==="ar"?"يوم جديد (نفس مدخلات اليوم السابق): ":"Nouveau jour (données conservées) : ")+nd)}save();render()}
+function isoWeekInfo(ds){const d=new Date((ds||S.date)+"T12:00:00");if(isNaN(d))return{sem:K3_ARCH.sem,dayIdx:0,dates:[]};const day=(d.getDay()+6)%7;const mon=new Date(d);mon.setDate(d.getDate()-day);const dates=[];for(let i=0;i<7;i++){const x=new Date(mon);x.setDate(mon.getDate()+i);dates.push(x.toISOString().slice(0,10))}const thu=new Date(d);thu.setDate(d.getDate()+3-day);const yStart=new Date(thu.getFullYear(),0,1);const wn=Math.ceil((((thu-yStart)/86400000)+1)/7);return{sem:"S"+String(wn).padStart(2,"0"),dayIdx:day,dates}}
 const toast=m=>{const e=document.createElement("div");e.className="t";e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)};
 const shLbls=()=>mod==="f2"?["A","B","C"]:["A","B","N"];
 const SC={A:"J",B:"K",C:"L",N:"L"},RC={A:"E",B:"F",C:"G",N:"G"},cols=()=>S.shift==="Tous"?["J","K","L"]:[SC[S.shift]||"K"];
@@ -370,7 +373,7 @@ async function pull(){
     }
     let ch=0;
     ["sa","sr"].forEach(k=>Object.entries(j[k]||{}).forEach(([r,o])=>{const l=STATES[cur][k][r];if(o&&(!l||(o.t||0)>(l.t||0))){STATES[cur][k][r]=o;ch++}}));
-    if(j.hist){let hch=0;Object.entries(j.hist).forEach(([dk,ho])=>{const lh=HISTS[cur][dk];if(ho&&(!lh||(ho.ts||0)>(lh.ts||0))){HISTS[cur][dk]=ho;hch++}});if(hch){try{localStorage.setItem(MODS[cur].key+"_hist",JSON.stringify(HISTS[cur]))}catch(e){}ch++}}
+    if(j.hist){let hch=0;Object.entries(j.hist).forEach(([dk,ho])=>{const lh=HISTS[cur][dk];if(ho&&(!lh||(ho.ts||0)>(lh.ts||0))){HISTS[cur][dk]=ho;if(dk===STATES[cur].date)STATES[cur].pdp=Boolean(ho.pdp);hch++}});if(hch){try{localStorage.setItem(MODS[cur].key+"_hist",JSON.stringify(HISTS[cur]))}catch(e){}ch++}}
     if(Array.isArray(j.audit)&&j.audit.length&&(!AUDITS.length||(j.audit[0].ts||0)>(AUDITS[0].ts||0))){AUDITS=j.audit;try{localStorage.setItem("synthese_audits",JSON.stringify(AUDITS))}catch(e){}ch++}
     if(ch){try{localStorage.setItem(MODS[cur].key,JSON.stringify(STATES[cur]))}catch(e){}if(cur===mod)render()}
     $("sy").textContent=(sbUrl&&sbKey?"⚡ ":"")+T("fb_ok");
@@ -625,7 +628,8 @@ function k3Dash(a,b,n,op,er){
   const wk=isoWeekInfo(S.date);
   const dayUepArr=[],dayTechArr=[],shownDays=[];
   const hasAnyShift=(saObj)=>saObj&&Object.values(saObj).some(o=>o&&activeShifts().some(sh=>{const v=o[SC[sh]||"K"];return v==="OK"||v==="NOK"}));
-  const dayTableRows=K3_ARCH.days.map((d,idx)=>{
+  const weekDays=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
+  const dayTableRows=weekDays.map((d,idx)=>{
     const dStr=wk.dates[idx]||"";
     let arr=null,tArr=null,isLive=false,isArch=false,worked=false;
     const isPdp=(dStr&&dStr===S.date)?Boolean(S.pdp):Boolean(dStr&&HISTS[mod][dStr]&&HISTS[mod][dStr].pdp);
@@ -639,7 +643,8 @@ function k3Dash(a,b,n,op,er){
         isArch=true;
       }
     }
-    if(idx===5&&!worked)return"";
+    if(isPdp)return"";
+    if((idx===5||idx===6)&&!worked&&dStr!==S.date)return"";
     if(!arr)arr=ueps.map(()=>0);
     if(!tArr)tArr=techs.map(()=>0);
     shownDays.push(d);dayUepArr.push(arr);dayTechArr.push(tArr);
@@ -686,7 +691,7 @@ const sK=mod==="f2"?"R":"Q",pK=mod==="f2"?"O":"N";
 let op=0;const ec=[],er=[];
 DATA.sa.forEach(r=>{const o=S.sa[r.r];if(!o)return;activeShifts().forEach(sh=>{if(o[SC[sh]]==="NOK"){const f=getShFields("sa",r.r,sh);ec.push({r,sh,f});if(f[sK]!=="Clôturé")op++}})});
 DATA.re.forEach(r=>{const o=S.sr[r.r];if(!o)return;activeShifts().forEach(sh=>{if(o[RC[sh]]==="NOK"){const f=getShFields("sr",r.r,sh);er.push({r,sh,f});if(f.K!=="Clôturé")op++}})});
-return k3Dash(a,b,n,op,er);
+if(S.pdp){return k3Dash([0,0],[0,0],0,0,[]);}return k3Dash(a,b,n,op,er);
 return`<div class="k"><div><span>${T("k_conf")}</span><b class="${cls(rt(a))}">${pc(rt(a))}</b></div><div><span>${T("k_real")}</span><b>${a[0]+a[1]} / ${n}</b></div><div><span>${T("k_ec")}</span><b>${a[1]}</b></div><div><span>${T("k_resp")}</span><b class="${cls(rt(b))}">${pc(rt(b))}</b></div><div><span>${T("k_er")}</span><b>${b[1]}</b></div><div><span>${T("k_op")}</span><b>${op}</b></div></div>
 <h3>${T("h_conf")} — P21</h3><div class="card">${mat(DATA.uep,DATA.tech,(u,c)=>rt(agg(r=>r.u===u&&r.t===c)),c=>rt(agg(r=>r.t===c)))}</div>
 <h3>${T("h_ec")}</h3><div class="card">${ec.slice(0,15).map(x=>`<div class="m"><b>${esc(x.r.u)}</b> · ${esc(x.r.t)} (${esc(x.sh)}) · ${esc(x.r.g)} — ${esc(x.f[pK])}</div>`).join("")||T("none")}${ec.length>15?`<div class="m">+ ${ec.length-15} ${T("more")}</div>`:""}</div>
@@ -710,7 +715,7 @@ async function syncNow(){
   if(!isOnlineCfg()){toast(lang==="ar"?"يرجى إعداد السحابة (Supabase أو Firebase) أولاً ☁️":"Configurez d'abord le Cloud ☁️");$("cfg").click();return}
   $("sy").textContent="⏳...";
   await pull();
-  const fp=MODS[mod].fb,snap={date:S.date,shift:S.shift,sa:S.sa,sr:S.sr,ts:Date.now()};
+  const fp=MODS[mod].fb,snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),sa:S.sa,sr:S.sr,ts:Date.now()};
   try{
     if(sbUrl&&sbKey){
       const batch=[{id:`${fp}_hist_${S.date}`,data:snap,updated_at:new Date().toISOString()},{id:`${fp}_audit`,data:AUDITS,updated_at:new Date().toISOString()}];
