@@ -379,8 +379,8 @@ function svgBar(labels,vals,color,title){
 }
 function svgPareto(items,title){
   if(!items.length)return"";
-  const top=items.slice(0,10),W=620,H=245,pl=40,pr=40,pt=34,pb=76,pw=W-pl-pr,ph=H-pt-pb;
-  const tot=top.reduce((s,x)=>s+x.v,0)||1,mx=Math.max(2,...top.map(x=>x.v)),bw=pw/top.length;
+  const top=items.slice(0,16),W=620,H=255,pl=40,pr=40,pt=36,pb=82,pw=W-pl-pr,ph=H-pt-pb;
+  const rawTot=top.reduce((s,x)=>s+x.v,0),tot=rawTot||1,mx=Math.max(2,...top.map(x=>x.v)),bw=pw/top.length;
   let g=`<rect x="0.5" y="0.5" width="${W-1}" height="${H-1}" rx="10" fill="#ffffff" stroke="#cbd5e1"/>`;
   g+=`<text x="${W/2}" y="20" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">${esc(title||"")}</text>`;
   g+=`<text x="12" y="${pt+ph/2}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#475569" transform="rotate(-90 12 ${pt+ph/2})">Nombre de cas</text>`;
@@ -392,12 +392,14 @@ function svgPareto(items,title){
     g+=`<text x="${W-pr+5}" y="${(y+3.5).toFixed(1)}" text-anchor="start" font-size="9.5" font-weight="600" fill="#475569">${i*20}%</text>`;
   }
   const bars=top.map((it,i)=>{
-    cum+=it.v;const pct=cum/tot,h=(it.v/mx)*ph,x=pl+i*bw+bw*0.18,w=Math.max(10,bw*0.64),y=pt+ph-h;
+    cum+=it.v;const pct=rawTot?cum/tot:0,h=(it.v/mx)*ph,x=pl+i*bw+bw*0.16,w=Math.max(8,bw*0.68),y=pt+ph-h;
     const cy=pt+ph-pct*ph,cx=x+w/2;pts.push(`${cx.toFixed(1)},${cy.toFixed(1)}`);pcts.push(Math.round(pct*100)+"%");
-    const short=it.lbl.length>15?it.lbl.slice(0,14)+"…":it.lbl;
-    return`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(0,h).toFixed(1)}" fill="#1f77b4"/><text x="${cx.toFixed(1)}" y="${(y-4).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a">${it.v}</text><text x="${cx.toFixed(1)}" y="${pt+ph+14}" text-anchor="end" font-size="8.5" font-weight="600" fill="#334155" transform="rotate(-28 ${cx.toFixed(1)} ${pt+ph+14})">${esc(short)}</text>`;
+    const short=it.lbl.length>14?it.lbl.slice(0,13)+"…":it.lbl;
+    const inBar=h>=18&&Math.abs((y-4)-(cy-7))<12;
+    const vy=inBar?(y+12):(y-4),vCol=inBar?"#ffffff":"#0f172a";
+    return`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(0,h).toFixed(1)}" fill="#1f77b4"/><text x="${cx.toFixed(1)}" y="${vy.toFixed(1)}" text-anchor="middle" font-size="9" font-weight="800" fill="${vCol}">${it.v}</text><text x="${cx.toFixed(1)}" y="${pt+ph+14}" text-anchor="end" font-size="8.2" font-weight="600" fill="#334155" transform="rotate(-30 ${cx.toFixed(1)} ${pt+ph+14})">${esc(short)}</text>`;
   }).join("");
-  const line=`<polyline fill="none" stroke="#ff7f0e" stroke-width="2.3" points="${pts.join(" ")}"/>`+pts.map((p,i)=>{const[cx,cy]=p.split(",");return`<circle cx="${cx}" cy="${cy}" r="3.2" fill="#ff7f0e"/><text x="${cx}" y="${(parseFloat(cy)-6).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a">${pcts[i]}</text>`}).join("");
+  const line=`<polyline fill="none" stroke="#ff7f0e" stroke-width="2.2" points="${pts.join(" ")}"/>`+pts.map((p,i)=>{const[cx,cy]=p.split(",");return`<circle cx="${cx}" cy="${cy}" r="3" fill="#ff7f0e"/><text x="${cx}" y="${(parseFloat(cy)-7).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="700" fill="#c2410c">${pcts[i]}</text>`}).join("");
   const leg=`<rect x="220" y="${H-16}" width="12" height="8" fill="#1f77b4"/><text x="236" y="${H-8}" font-size="9.5" font-weight="600" fill="#334155">Nombre de cas</text><line x1="322" y1="${H-12}" x2="338" y2="${H-12}" stroke="#ff7f0e" stroke-width="2.2"/><circle cx="330" cy="${H-12}" r="3" fill="#ff7f0e"/><text x="342" y="${H-8}" font-size="9.5" font-weight="600" fill="#334155">% cumulé</text>`;
   return`<div class="ch-w" data-chart-title="${esc(title||"Pareto")}"><svg viewBox="0 0 ${W} ${H}" class="ch-s">${g}${bars}${line}${leg}</svg>${chBtn()}</div>`;
 }
@@ -552,6 +554,8 @@ function k3Dash(a,b,n,op,er){
   ueps.forEach((u,i)=>techs.forEach((t,j)=>{if(matD[i][j]>0)topDay.push({u,t,v:matD[i][j]})}));
   topDay.sort((x,y)=>y.v-x.v);
   const topDayHtml=topDay.slice(0,8).map((x,i)=>`<div class="m"><b>${i+1}. ${esc(x.u)}</b> · ${esc(x.t)} — <b style="color:var(--ko)">${x.v}</b></div>`).join("")||T("none");
+  const topDayChart=topDay.map(x=>({lbl:x.u+" – "+x.t,v:x.v}));
+  techs.forEach(t=>{if(!topDay.some(x=>x.t===t))topDayChart.push({lbl:t,v:0})});
 
   // Suivi par jour (mapping réel sur la semaine de S.date + archives par jour HISTS.f2)
   const wk=isoWeekInfo(S.date);
@@ -586,8 +590,8 @@ function k3Dash(a,b,n,op,er){
 
   // Top défauts de la semaine
   const weekTechTot=techs.map((t,j)=>dayTechArr.reduce((s,arr)=>s+(arr[j]||0),0));
-  const topWeek=techs.map((t,j)=>({t,v:weekTechTot[j]})).filter(x=>x.v>0).sort((x,y)=>y.v-x.v);
-  const topWeekHtml=topWeek.slice(0,8).map((x,i)=>`<div class="m"><b>#${i+1}</b> · ${esc(x.t)} — <b style="color:var(--ko)">${x.v}</b></div>`).join("")||T("none");
+  const topWeek=techs.map((t,j)=>({t,v:weekTechTot[j]})).sort((x,y)=>y.v-x.v);
+  const topWeekHtml=topWeek.filter(x=>x.v>0).slice(0,8).map((x,i)=>`<div class="m"><b>#${i+1}</b> · ${esc(x.t)} — <b style="color:var(--ko)">${x.v}</b></div>`).join("")||T("none");
 
   const eq=S.shift==="Tous"?(mod==="f2"?"A/B/C":"A/B/N"):S.shift;
   const mTag=mod==="f2"?"K3":"P21";
@@ -604,7 +608,7 @@ function k3Dash(a,b,n,op,er){
   return`<div class="k"><div><span>${T("k_conf")}</span><b class="${cls(rt(a))}">${pc(rt(a))}</b></div><div><span>${T("k_real")}</span><b>${a[0]+a[1]} / ${n}</b></div><div><span>${T("k_ec")}</span><b>${a[1]}</b></div><div><span>${T("k_resp")}</span><b class="${cls(rt(b))}">${pc(rt(b))}</b></div><div><span>${T("k_er")}</span><b>${b[1]}</b></div><div><span>${T("k_op")}</span><b>${op}</b></div></div>
 <button type="button" class="ch-all" onclick="dlAllCharts()">📸 ${lang==="ar"?"تحميل صور جميع المبيانات (PNG)":"Télécharger tous les graphiques (PNG)"}</button>
 <h3>${esc(t1)}</h3><div class="card">${defTable}${svgStackedLine(ueps,s1Series,t1)}</div>
-<h3>${esc(t2)}</h3><div class="card">${topDayHtml}${svgPareto(topDay.map(x=>({lbl:x.u+" – "+x.t,v:x.v})),t2)}</div>
+<h3>${esc(t2)}</h3><div class="card">${topDayHtml}${svgPareto(topDayChart,t2)}</div>
 <h3>${esc(t3)}</h3><div class="card">${dayTable}${svgStackedLine(shownDays,s2Series,t3)}</div>
 <h3>${esc(t4)}</h3><div class="card">${svgStackedLine(wkCats,s4Series,t4)}</div>
 <h3>${esc(t5)}</h3><div class="card">${topWeekHtml}${svgPareto(topWeek.map(x=>({lbl:x.t,v:x.v})),t5)}</div>
