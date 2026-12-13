@@ -464,9 +464,13 @@ function renderChartToPng(wrap){
     const title=wrap.getAttribute("data-chart-title")||"Synthèse";
     const vb=(svg.getAttribute("viewBox")||"0 0 560 200").split(/\s+/).map(Number);
     const sw=vb[2]||560,sh=vb[3]||200;
+    let sc=sw>750?4:6;
+    while(sc>2&&((sw+24)*sc>4000||((sw+24)*sc)*((sh+56)*sc)>14500000))sc--;
+    const pad=12*sc,hdr=34*sc,cw=sw*sc+pad*2,ch=sh*sc+pad*2+hdr;
     const clone=svg.cloneNode(true);
     clone.setAttribute("xmlns","http://www.w3.org/2000/svg");
-    clone.setAttribute("width",sw);clone.setAttribute("height",sh);
+    clone.setAttribute("viewBox",`0 0 ${sw} ${sh}`);
+    clone.setAttribute("width",sw*sc);clone.setAttribute("height",sh*sc);
     const st=document.createElementNS("http://www.w3.org/2000/svg","style");
     st.textContent=".ch-t{font-family:system-ui,-apple-system,sans-serif;font-size:11px;font-weight:700;fill:#475569}.ch-v{font-family:system-ui,-apple-system,sans-serif;font-size:11px;font-weight:800;fill:#0f172a}.ch-g{stroke:#cbd5e1;stroke-dasharray:3 3;stroke-width:1}";
     clone.insertBefore(st,clone.firstChild);
@@ -475,14 +479,14 @@ function renderChartToPng(wrap){
     const url=URL.createObjectURL(svgBlob);
     const img=new Image();
     img.onload=()=>{
-      const sc=sw>700?2:3,pad=24,hdr=48,cw=sw*sc+pad*2,ch=sh*sc+pad*2+hdr;
       const cv=document.createElement("canvas");cv.width=cw;cv.height=ch;
       const ctx=cv.getContext("2d");
+      ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
       ctx.fillStyle="#ffffff";ctx.fillRect(0,0,cw,ch);
-      ctx.fillStyle="#1e293b";ctx.fillRect(0,0,cw,hdr*sc/2);
-      ctx.fillStyle="#ffffff";ctx.font=`bold ${15*sc/1.3}px system-ui,-apple-system,sans-serif`;
-      ctx.fillText(title,pad,28*sc/1.3);
-      ctx.drawImage(img,pad,hdr*sc/2+pad/2,sw*sc,sh*sc);
+      ctx.fillStyle="#1e293b";ctx.fillRect(0,0,cw,hdr);
+      ctx.fillStyle="#ffffff";ctx.font=`bold ${13*sc}px system-ui,-apple-system,sans-serif`;
+      ctx.fillText(title,pad,22*sc);
+      ctx.drawImage(img,pad,hdr+pad,sw*sc,sh*sc);
       URL.revokeObjectURL(url);
       cv.toBlob(b=>b?resolve({blob:b,title}):reject(new Error("PNG failed")),"image/png");
     };
