@@ -302,7 +302,31 @@ function logAudit(entry){
 }
 function sbHdr(prefer){const h={"apikey":sbKey,"Content-Type":"application/json"};if(sbKey.startsWith("eyJ"))h["Authorization"]="Bearer "+sbKey;if(prefer)h["Prefer"]=prefer;return h}
 function sbUpsert(id,data){return fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify({id,data,updated_at:new Date().toISOString()})})}
-const saveHist=()=>{try{const h=HISTS[mod];const snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:Date.now()};h[S.date]=snap;const ks=Object.keys(h).sort();while(ks.length>45){delete h[ks.shift()]}localStorage.setItem(MODS[mod].key+"_hist",JSON.stringify(h));if(sbUrl&&sbKey){sbUpsert(`${MODS[mod].fb}_hist_${S.date}`,snap).catch(()=>{})}else if(fb){fetch(`${fb}/${MODS[mod].fb}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).catch(()=>{})}}catch(e){}};
+function buildShSlice(curMod,stObj,sh,ts){
+  const isF2=curMod==="f2",sc={A:"J",B:"K",C:"L",N:"L"}[sh],rc={A:"E",B:"F",C:"G",N:"G"}[sh];
+  const sa={},sr={};
+  Object.entries(stObj.sa||{}).forEach(([r,o])=>{if(o)sa[r]={v:o[sc]||"",f:(o.bySh&&o.bySh[sh])?JSON.parse(JSON.stringify(o.bySh[sh])):{}};});
+  Object.entries(stObj.sr||{}).forEach(([r,o])=>{if(o)sr[r]={v:o[rc]||"",f:(o.bySh&&o.bySh[sh])?JSON.parse(JSON.stringify(o.bySh[sh])):{}};});
+  return{date:stObj.date,sh,sa,sr,ts:ts||Date.now()};
+}
+function mergeShSlice(curMod,target,sl){
+  if(!sl||!sl.sh)return false;
+  const sh=sl.sh,sc={A:"J",B:"K",C:"L",N:"L"}[sh],rc={A:"E",B:"F",C:"G",N:"G"}[sh];
+  if(!target._shTs)target._shTs={};
+  if((sl.ts||0)<=(target._shTs[sh]||0))return false;
+  target._shTs[sh]=sl.ts||Date.now();
+  if(!target.sa)target.sa={};if(!target.sr)target.sr={};
+  Object.entries(sl.sa||{}).forEach(([r,it])=>{
+    const o=target.sa[r]||(target.sa[r]={bySh:{}});
+    o[sc]=it.v||"";if(!o.bySh)o.bySh={};o.bySh[sh]=it.f||{};
+  });
+  Object.entries(sl.sr||{}).forEach(([r,it])=>{
+    const o=target.sr[r]||(target.sr[r]={bySh:{}});
+    o[rc]=it.v||"";if(!o.bySh)o.bySh={};o.bySh[sh]=it.f||{};
+  });
+  return true;
+}
+const saveHist=()=>{try{const h=HISTS[mod],now=Date.now();const curTs=(h[S.date]&&h[S.date]._shTs)?{...h[S.date]._shTs}:{};activeShifts().forEach(sh=>{curTs[sh]=now});const snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:now,_shTs:curTs};h[S.date]=snap;const ks=Object.keys(h).sort();while(ks.length>45){delete h[ks.shift()]}localStorage.setItem(MODS[mod].key+"_hist",JSON.stringify(h));if(sbUrl&&sbKey){const fp=MODS[mod].fb,rows=activeShifts().map(sh=>({id:`${fp}_hist_${S.date}_${sh}`,data:buildShSlice(mod,S,sh,now),updated_at:new Date().toISOString()}));rows.push({id:`${fp}_pdp_${S.date}`,data:{pdp:Boolean(S.pdp),ts:now},updated_at:new Date().toISOString()});fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(rows)}).catch(()=>{})}else if(fb){fetch(`${fb}/${MODS[mod].fb}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).catch(()=>{})}}catch(e){}};
 const save=()=>{try{localStorage.setItem(MODS[mod].key,JSON.stringify(S))}catch(e){}saveHist()};
 function blankDay(){
   const d=MODS[mod].data,sa={},sr={},shs=mod==="f2"?["A","B","C"]:["A","B"];
@@ -352,32 +376,53 @@ function push(kind,r){
   if(!isOnlineCfg())return;
   clearTimeout(window._pT);
   window._pT=setTimeout(()=>{
-    const fp=MODS[mod].fb,snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:Date.now()};
-    if(sbUrl&&sbKey){sbUpsert(`${fp}_hist_${S.date}`,snap).then(()=>$("sy").textContent="⚡ "+T("fb_ok")).catch(()=>$("sy").textContent=T("fb_off"))}
-    else if(fb){fetch(`${fb}/${fp}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).then(()=>$("sy").textContent=T("fb_ok")).catch(()=>$("sy").textContent=T("fb_off"))}
+    const fp=MODS[mod].fb,now=Date.now();
+    if(sbUrl&&sbKey){
+      const rows=activeShifts().map(sh=>({id:`${fp}_hist_${S.date}_${sh}`,data:buildShSlice(mod,S,sh,now),updated_at:new Date().toISOString()}));
+      fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(rows)}).then(()=>$("sy").textContent="⚡ "+T("fb_ok")).catch(()=>$("sy").textContent=T("fb_off"));
+    }else if(fb){
+      const snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:now};
+      fetch(`${fb}/${fp}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).then(()=>$("sy").textContent=T("fb_ok")).catch(()=>$("sy").textContent=T("fb_off"));
+    }
   },250);
 }
 async function pull(){
   if(!isOnlineCfg())return;
   const cur=mod,fp=MODS[cur].fb;
   try{
-    let j={sa:{},sr:{},hist:{},audit:null};
+    let j={hist:{},shSlices:[],pdp:{},audit:null};
     if(sbUrl&&sbKey){
       const rows=await(await fetch(`${sbUrl}/rest/v1/k3_sync?id=like.${fp}_*&select=id,data`,{headers:sbHdr()})).json();
       if(!Array.isArray(rows))throw new Error("Supabase error");
       rows.forEach(row=>{
         const id=row.id||"";
-        if(id.startsWith(fp+"_sa_"))j.sa[id.slice((fp+"_sa_").length)]=row.data;
-        else if(id.startsWith(fp+"_sr_"))j.sr[id.slice((fp+"_sr_").length)]=row.data;
-        else if(id.startsWith(fp+"_hist_"))j.hist[id.slice((fp+"_hist_").length)]=row.data;
-        else if(id===fp+"_audit")j.audit=row.data;
+        if(id.startsWith(fp+"_hist_")){
+          const rest=id.slice((fp+"_hist_").length);
+          const mSh=rest.match(/^(\d{4}-\d{2}-\d{2})_([ABCN])$/);
+          if(mSh)j.shSlices.push({dk:mSh[1],sl:row.data});
+          else j.hist[rest]=row.data;
+        }else if(id.startsWith(fp+"_pdp_")){
+          j.pdp[id.slice((fp+"_pdp_").length)]=row.data;
+        }else if(id===fp+"_audit")j.audit=row.data;
       });
     }else{
       j=await(await fetch(`${fb}/${fp}.json`)).json();
       if(!j)return;
     }
-    let ch=0;
-    if(j.hist){let hch=0;Object.entries(j.hist).forEach(([dk,ho])=>{const lh=HISTS[cur][dk];if(ho&&(!lh||(ho.ts||0)>(lh.ts||0))){HISTS[cur][dk]=ho;if(dk===STATES[cur].date){if(ho.sa)STATES[cur].sa=JSON.parse(JSON.stringify(ho.sa));if(ho.sr)STATES[cur].sr=JSON.parse(JSON.stringify(ho.sr));STATES[cur].pdp=Boolean(ho.pdp);}hch++}});if(hch){try{localStorage.setItem(MODS[cur].key+"_hist",JSON.stringify(HISTS[cur]))}catch(e){}ch++}}
+    let ch=0,hch=0;
+    if(j.hist){Object.entries(j.hist).forEach(([dk,ho])=>{const lh=HISTS[cur][dk];if(ho&&(!lh||(ho.ts||0)>(lh.ts||0))){HISTS[cur][dk]=ho;if(dk===STATES[cur].date){if(ho.sa)STATES[cur].sa=JSON.parse(JSON.stringify(ho.sa));if(ho.sr)STATES[cur].sr=JSON.parse(JSON.stringify(ho.sr));STATES[cur].pdp=Boolean(ho.pdp);}hch++;ch++}});}
+    (j.shSlices||[]).forEach(({dk,sl})=>{
+      if(!HISTS[cur][dk])HISTS[cur][dk]={date:dk,shift:sl.sh,pdp:false,sa:{},sr:{},ts:sl.ts||0,_shTs:{}};
+      if(mergeShSlice(cur,HISTS[cur][dk],sl)){
+        if(dk===STATES[cur].date)mergeShSlice(cur,STATES[cur],sl);
+        hch++;ch++;
+      }
+    });
+    Object.entries(j.pdp||{}).forEach(([dk,po])=>{
+      if(!po)return;const lh=HISTS[cur][dk]||(HISTS[cur][dk]={date:dk,shift:STATES[cur].shift,pdp:false,sa:{},sr:{},ts:0});
+      if((po.ts||0)>(lh._pdpTs||0)){lh._pdpTs=po.ts;lh.pdp=Boolean(po.pdp);if(dk===STATES[cur].date)STATES[cur].pdp=Boolean(po.pdp);hch++;ch++;}
+    });
+    if(hch){try{localStorage.setItem(MODS[cur].key+"_hist",JSON.stringify(HISTS[cur]))}catch(e){}}
     if(Array.isArray(j.audit)&&j.audit.length&&(!AUDITS.length||(j.audit[0].ts||0)>(AUDITS[0].ts||0))){AUDITS=j.audit;try{localStorage.setItem("synthese_audits",JSON.stringify(AUDITS))}catch(e){}ch++}
     if(ch){try{localStorage.setItem(MODS[cur].key,JSON.stringify(STATES[cur]))}catch(e){}if(cur===mod)render()}
     $("sy").textContent=(sbUrl&&sbKey?"⚡ ":"")+T("fb_ok");
@@ -722,7 +767,9 @@ async function syncNow(){
   const fp=MODS[mod].fb,snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),sa:S.sa,sr:S.sr,ts:Date.now()};
   try{
     if(sbUrl&&sbKey){
-      const batch=[{id:`${fp}_hist_${S.date}`,data:snap,updated_at:new Date().toISOString()},{id:`${fp}_audit`,data:AUDITS,updated_at:new Date().toISOString()}];
+      const now=Date.now(),batch=activeShifts().map(sh=>({id:`${fp}_hist_${S.date}_${sh}`,data:buildShSlice(mod,S,sh,now),updated_at:new Date().toISOString()}));
+      batch.push({id:`${fp}_pdp_${S.date}`,data:{pdp:Boolean(S.pdp),ts:now},updated_at:new Date().toISOString()});
+      batch.push({id:`${fp}_audit`,data:AUDITS,updated_at:new Date().toISOString()});
       await fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(batch)});
     }else{
       await fetch(`${fb}/${fp}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)});
