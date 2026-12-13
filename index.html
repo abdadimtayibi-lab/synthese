@@ -3,7 +3,27 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
 <div id="rsm" class="md" role="dialog" aria-modal="true"><div class="mdb"><h4 id="rsmt">⚠️ Réinitialiser</h4><div class="m" id="rsmb">Effacer les modifications locales de cette synthèse et restaurer les données par défaut ?</div><div class="mdr"><button type="button" class="mdc" id="rsc">Annuler</button><button type="button" class="mds" style="background:var(--ko)" id="rso">Confirmer</button></div></div></div>
-<div id="fbm" class="md" role="dialog" aria-modal="true"><div class="mdb"><h4>☁️ Configuration Cloud (Firebase)</h4><div class="m" style="line-height:1.5">1. Dans Firebase (<b>Synthese K3-p21</b>) → <b>Databases &amp; Storage</b> → <b>Realtime Database</b> → <b>Create Database</b> (<i>Test mode</i>).<br>2. Copiez le lien <code>https://...firebasedatabase.app</code> et collez-le ci-dessous :</div><input id="fbi" type="url" placeholder="https://synthese-k3-p21-default-rtdb.firebasedatabase.app"><div class="mdr"><button type="button" class="mdc" id="fbc">Annuler</button><button type="button" class="mds" id="fbs">Enregistrer</button></div></div></div>
+<div id="fbm" class="md" role="dialog" aria-modal="true"><div class="mdb" style="max-height:88vh;overflow-y:auto">
+  <h4>☁️ Cloud Online (Supabase / Firebase)</h4>
+  <div class="m">Nom d'utilisateur / Opérateur (pour le journal d'audit) :</div>
+  <input id="opi" type="text" placeholder="Ex: Abdeladim / Chef Équipe C">
+  <div class="seg" style="margin:8px 0">
+    <button type="button" id="cp_sb" class="on">⚡ Supabase (Recommandé)</button>
+    <button type="button" id="cp_fb">🔥 Firebase</button>
+  </div>
+  <div id="box_sb">
+    <div class="m" style="line-height:1.45">1. Sur <b>supabase.com</b> → <b>SQL Editor</b>, exécutez ce code une seule fois :<br>
+    <code style="display:block;background:var(--bg);padding:6px;border-radius:8px;font-size:10.5px;margin:4px 0;user-select:all">create table if not exists k3_sync (id text primary key, data jsonb not null, updated_at timestamptz default now()); alter table k3_sync disable row level security;</code></div>
+    <button type="button" class="bsm" id="cpy_sql" style="margin-bottom:6px">📋 Copier le SQL</button>
+    <input id="sbi_u" type="url" placeholder="Project URL : https://xxxx.supabase.co">
+    <input id="sbi_k" type="text" placeholder="Anon Public Key : eyJhbGciOi...">
+  </div>
+  <div id="box_fb" style="display:none">
+    <div class="m" style="line-height:1.45">Dans Firebase (<b>Synthese K3-p21</b>) → <b>Realtime Database</b> → collez l'URL :</div>
+    <input id="fbi" type="url" placeholder="https://synthese-k3-p21-default-rtdb.firebasedatabase.app">
+  </div>
+  <div class="mdr"><button type="button" class="mdc" id="fbc">Annuler</button><button type="button" class="mds" id="fbs">Enregistrer &amp; Connecter</button></div>
+</div></div>
 <script>try{var _t=localStorage.getItem("synthese_theme");if(_t)document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Synthèse PDS"><link rel="apple-touch-icon" href="icon-192.png"><title>Synthèse Conformité Ferrage</title>
 <script>/*!
@@ -264,8 +284,21 @@ const STATES={f2:loadState(MODS.f2),p21:loadState(MODS.p21)};
 const HISTS={f2:loadHist(MODS.f2),p21:loadHist(MODS.p21)};
 let mod="f2";try{const sm=localStorage.getItem("synthese_mod");if(sm&&MODS[sm])mod=sm}catch(e){}
 let DATA=MODS[mod].data,S=STATES[mod];
-let view="d",uep=DATA.uep[0],q="",fb="";try{fb=localStorage.getItem("synthese_fb")||""}catch(e){}
-const saveHist=()=>{try{const h=HISTS[mod];const snap={date:S.date,shift:S.shift,sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:Date.now()};h[S.date]=snap;const ks=Object.keys(h).sort();while(ks.length>45){delete h[ks.shift()]}localStorage.setItem(MODS[mod].key+"_hist",JSON.stringify(h));if(fb){fetch(`${fb}/${MODS[mod].fb}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).catch(()=>{})}}catch(e){}};
+const DEF_SB_URL="https://gjtzgafcrvaaepaweouy.supabase.co",DEF_SB_KEY="sb_publishable_iwlR8VULgMQimQbiP0HrrA_2XZNqO1M";
+let view="d",uep=DATA.uep[0],q="",fb="",sbUrl=DEF_SB_URL,sbKey=DEF_SB_KEY,opName="";
+try{fb=localStorage.getItem("synthese_fb")||"";sbUrl=localStorage.getItem("synthese_sb_url")||DEF_SB_URL;sbKey=(localStorage.getItem("synthese_sb_key")||DEF_SB_KEY).replace(/^Sb_publishable_/,"sb_publishable_");opName=localStorage.getItem("synthese_op")||""}catch(e){}
+const isOnlineCfg=()=>Boolean(fb||(sbUrl&&sbKey));
+let AUDITS=[];try{AUDITS=JSON.parse(localStorage.getItem("synthese_audits")||"[]")}catch(e){}
+function logAudit(entry){
+  AUDITS.unshift({ts:Date.now(),op:opName||S.shift,mod,date:S.date,...entry});
+  if(AUDITS.length>80)AUDITS.length=80;
+  try{localStorage.setItem("synthese_audits",JSON.stringify(AUDITS))}catch(e){}
+  if(sbUrl&&sbKey)sbUpsert(MODS[mod].fb+"_audit",AUDITS);
+  else if(fb)fetch(`${fb}/${MODS[mod].fb}/audit.json`,{method:"PUT",body:JSON.stringify(AUDITS)}).catch(()=>{});
+}
+function sbHdr(prefer){const h={"apikey":sbKey,"Content-Type":"application/json"};if(sbKey.startsWith("eyJ"))h["Authorization"]="Bearer "+sbKey;if(prefer)h["Prefer"]=prefer;return h}
+function sbUpsert(id,data){return fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify({id,data,updated_at:new Date().toISOString()})})}
+const saveHist=()=>{try{const h=HISTS[mod];const snap={date:S.date,shift:S.shift,sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:Date.now()};h[S.date]=snap;const ks=Object.keys(h).sort();while(ks.length>45){delete h[ks.shift()]}localStorage.setItem(MODS[mod].key+"_hist",JSON.stringify(h));if(sbUrl&&sbKey){sbUpsert(`${MODS[mod].fb}_hist_${S.date}`,snap).catch(()=>{})}else if(fb){fetch(`${fb}/${MODS[mod].fb}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).catch(()=>{})}}catch(e){}};
 const save=()=>{try{localStorage.setItem(MODS[mod].key,JSON.stringify(S))}catch(e){}saveHist()};
 function blankDay(){
   const d=MODS[mod].data,sa={},sr={},shs=mod==="f2"?["A","B","C"]:["A","B"];
@@ -310,8 +343,39 @@ const cls=p=>p===null?"n":p>=DATA.g?"g":p>=DATA.o?"o":"r2",pc=p=>p===null?"–":
 function agg(f){let ok=0,ko=0;DATA.sa.filter(f).forEach(r=>{const o=S.sa[r.r];ok+=cnt(o,cols(),"OK");ko+=cnt(o,cols(),"NOK")});return[ok,ko]}
 function agr(f){let ok=0,ko=0;DATA.re.filter(f).forEach(r=>{const o=S.sr[r.r],c=S.shift==="Tous"?["E","F","G"]:[{J:"E",K:"F",L:"G"}[SC[S.shift]]];ok+=cnt(o,c,"OK");ko+=cnt(o,c,"NOK")});return[ok,ko]}
 const rt=(a)=>a[0]+a[1]?a[0]/(a[0]+a[1]):null;
-function push(kind,r){if(!fb)return;const o=S[kind][r],fp=MODS[mod].fb;o.t=Date.now();fetch(`${fb}/${fp}/${kind}/${r}.json`,{method:"PUT",body:JSON.stringify(o)}).then(()=>$("sy").textContent=T("fb_ok")).catch(()=>$("sy").textContent=T("fb_off"))}
-async function pull(){if(!fb)return;const cur=mod,fp=MODS[cur].fb;try{const j=await(await fetch(`${fb}/${fp}.json`)).json();if(!j)return;let ch=0;["sa","sr"].forEach(k=>Object.entries(j[k]||{}).forEach(([r,o])=>{const l=STATES[cur][k][r];if(o&&(!l||(o.t||0)>(l.t||0))){STATES[cur][k][r]=o;ch++}}));if(j.hist){let hch=0;Object.entries(j.hist).forEach(([dk,ho])=>{const lh=HISTS[cur][dk];if(ho&&(!lh||(ho.ts||0)>(lh.ts||0))){HISTS[cur][dk]=ho;hch++}});if(hch){try{localStorage.setItem(MODS[cur].key+"_hist",JSON.stringify(HISTS[cur]))}catch(e){}ch++}}if(ch){try{localStorage.setItem(MODS[cur].key,JSON.stringify(STATES[cur]))}catch(e){}if(cur===mod)render()}$("sy").textContent=T("fb_ok")}catch(e){$("sy").textContent=T("fb_off")}}
+function push(kind,r){
+  if(!isOnlineCfg())return;
+  const o=S[kind][r],fp=MODS[mod].fb;o.t=Date.now();
+  if(sbUrl&&sbKey){sbUpsert(`${fp}_${kind}_${r}`,o).then(()=>$("sy").textContent="⚡ "+T("fb_ok")).catch(()=>$("sy").textContent=T("fb_off"))}
+  else if(fb){fetch(`${fb}/${fp}/${kind}/${r}.json`,{method:"PUT",body:JSON.stringify(o)}).then(()=>$("sy").textContent=T("fb_ok")).catch(()=>$("sy").textContent=T("fb_off"))}
+}
+async function pull(){
+  if(!isOnlineCfg())return;
+  const cur=mod,fp=MODS[cur].fb;
+  try{
+    let j={sa:{},sr:{},hist:{},audit:null};
+    if(sbUrl&&sbKey){
+      const rows=await(await fetch(`${sbUrl}/rest/v1/k3_sync?id=like.${fp}_*&select=id,data`,{headers:sbHdr()})).json();
+      if(!Array.isArray(rows))throw new Error("Supabase error");
+      rows.forEach(row=>{
+        const id=row.id||"";
+        if(id.startsWith(fp+"_sa_"))j.sa[id.slice((fp+"_sa_").length)]=row.data;
+        else if(id.startsWith(fp+"_sr_"))j.sr[id.slice((fp+"_sr_").length)]=row.data;
+        else if(id.startsWith(fp+"_hist_"))j.hist[id.slice((fp+"_hist_").length)]=row.data;
+        else if(id===fp+"_audit")j.audit=row.data;
+      });
+    }else{
+      j=await(await fetch(`${fb}/${fp}.json`)).json();
+      if(!j)return;
+    }
+    let ch=0;
+    ["sa","sr"].forEach(k=>Object.entries(j[k]||{}).forEach(([r,o])=>{const l=STATES[cur][k][r];if(o&&(!l||(o.t||0)>(l.t||0))){STATES[cur][k][r]=o;ch++}}));
+    if(j.hist){let hch=0;Object.entries(j.hist).forEach(([dk,ho])=>{const lh=HISTS[cur][dk];if(ho&&(!lh||(ho.ts||0)>(lh.ts||0))){HISTS[cur][dk]=ho;hch++}});if(hch){try{localStorage.setItem(MODS[cur].key+"_hist",JSON.stringify(HISTS[cur]))}catch(e){}ch++}}
+    if(Array.isArray(j.audit)&&j.audit.length&&(!AUDITS.length||(j.audit[0].ts||0)>(AUDITS[0].ts||0))){AUDITS=j.audit;try{localStorage.setItem("synthese_audits",JSON.stringify(AUDITS))}catch(e){}ch++}
+    if(ch){try{localStorage.setItem(MODS[cur].key,JSON.stringify(STATES[cur]))}catch(e){}if(cur===mod)render()}
+    $("sy").textContent=(sbUrl&&sbKey?"⚡ ":"")+T("fb_ok");
+  }catch(e){$("sy").textContent=T("fb_off")}
+}
 function mat(rows,cols_,f,tot){return`<div class="sc"><table><tr><th>UEP</th>${cols_.map(c=>`<th>${esc(c)}</th>`).join("")}</tr>${rows.map(u=>`<tr><td>${esc(u)}</td>${cols_.map(c=>{const a=f(u,c);return`<td class="${cls(a)}">${pc(a)}</td>`}).join("")}</tr>`).join("")}<tr><td>Total</td>${cols_.map(c=>{const a=tot(c);return`<td class="${cls(a)}"><b>${pc(a)}</b></td>`}).join("")}</tr></table></div>`}
 function chBtn(){return`<div class="ch-bar"><button type="button" class="ch-dl" onclick="dlChart(this)">📸 ${lang==="ar"?"تحميل صورة":"Télécharger PNG"}</button></div>`}
 const XL_PAL=["#1f77b4","#ff7f0e","#2ca02c","#d62728","#9467bd","#8c564b","#e377c2","#7f7f7f","#bcbd22","#17becf","#0ea5e9","#f43f5e","#10b981","#a855f7"];
@@ -714,7 +778,7 @@ function supView(){
     <td><select class="bsm" onchange="supSetSt('${x.kind}',${x.r},'${x.sh}','${x.stKey}',this.value)">${["À faire","En cours","Clôturé"].map(sv=>`<option value="${sv}"${x.st===sv?" selected":""}>${sv}</option>`).join("")}</select></td>
   </tr>`).join("");
   return`<div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-    <div><b>👁️ ${isAr?"لوحة المشرف الشاملة":"Vue Superviseur"} — ${m} (${esc(S.date)})</b><div class="m">${fb?(isAr?"🟢 متصل بالسحابة — تحديث تلقائي كل 15 ثانية":"🟢 Cloud actif — synchro auto 15s"):(isAr?"⚪ غير متصل بالسحابة (اضغط ☁️ للربط)":"⚪ Hors ligne (touchez ☁️ pour lier Firebase)")}</div></div>
+    <div><b>👁️ ${isAr?"لوحة المشرف الشاملة":"Vue Superviseur"} — ${m} (${esc(S.date)})</b><div class="m">${isOnlineCfg()?(isAr?"🟢 متصل Online — مزامنة تلقائية كل 8 ثوانٍ":"🟢 En ligne — synchro auto 8s"):(isAr?"⚪ غير متصل بالسحابة (اضغط ☁️ لربط Supabase أو Firebase)":"⚪ Hors ligne (touchez ☁️ pour lier Cloud)")}</div></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       <button type="button" class="bsm" id="sup_sync">🔄 ${isAr?"تحديث الآن":"Actualiser"}</button>
       <button type="button" class="bsm" id="sup_ex_all">📥 ${isAr?"تصدير Excel شامل (A+B+C)":"Export Excel (A+B+C)"}</button>
@@ -732,22 +796,29 @@ function supView(){
       <select onchange="supF.st=this.value;render()"><option value="Tous">${isAr?"كل الحالات":"Tous états"}</option>${["À faire","En cours","Clôturé"].map(sv=>`<option value="${sv}"${supF.st===sv?" selected":""}>${sv}</option>`).join("")}</select>
     </div>
     <div class="sc"><table><tr><th>${isAr?"الفريق":"Éq."}</th><th>UEP</th><th>${isAr?"النقطة":"Contrôle"}</th><th>${isAr?"العدد":"Nb"}</th><th>Plan d'action</th><th>Pilote</th><th>Délai</th><th>Etat</th></tr>${actRows||`<tr><td colspan="8">${T("none")}</td></tr>`}</table></div>
-  </div>`;
+  </div>
+  <h3>📜 ${isAr?"سجل التعديلات المباشر (Audit Log)":"JOURNAL D'AUDIT EN DIRECT"}</h3>
+  <div class="card"><div class="sc"><table><tr><th>${isAr?"الوقت":"Heure"}</th><th>${isAr?"المسؤول":"Opérateur"}</th><th>${isAr?"الفريق":"Éq."}</th><th>${isAr?"النقطة":"Point"}</th><th>${isAr?"الحالة":"Statut"}</th></tr>${AUDITS.slice(0,15).map(a=>{const tm=new Date(a.ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});return`<tr><td>${tm}</td><td><b>${esc(a.op||"—")}</b></td><td><span class="bdg bdg-${a.sh}">${esc(a.sh)}</span></td><td style="text-align:start">${esc(a.lbl||"")}</td><td><b>${esc(a.val||"")}</b></td></tr>`}).join("")||`<tr><td colspan="5">${isAr?"لا توجد تعديلات مسجلة بعد":"Aucune modification enregistrée"}</td></tr>`}</table></div></div>`;
 }
 function supSetSt(kind,r,sh,stKey,val){
   if(!S[kind][r])return;
   setShField(kind,r,sh,stKey,val);save();push(kind,r);toast(lang==="ar"?"تم تحديث الحالة":"Statut mis à jour");
 }
 async function syncNow(){
-  if(!fb){toast(lang==="ar"?"يرجى إدخال رابط Firebase أولاً":"Configurez d'abord Firebase ☁️");return}
+  if(!isOnlineCfg()){toast(lang==="ar"?"يرجى إعداد السحابة (Supabase أو Firebase) أولاً ☁️":"Configurez d'abord le Cloud ☁️");$("cfg").click();return}
   $("sy").textContent="⏳...";
   await pull();
-  const fp=MODS[mod].fb;
+  const fp=MODS[mod].fb,snap={date:S.date,shift:S.shift,sa:S.sa,sr:S.sr,ts:Date.now()};
   try{
-    await fetch(`${fb}/${fp}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify({date:S.date,shift:S.shift,sa:S.sa,sr:S.sr,ts:Date.now()})});
-    await fetch(`${fb}/${fp}/sa.json`,{method:"PATCH",body:JSON.stringify(S.sa)});
-    await fetch(`${fb}/${fp}/sr.json`,{method:"PATCH",body:JSON.stringify(S.sr)});
-    $("sy").textContent=T("fb_ok");
+    if(sbUrl&&sbKey){
+      const batch=[{id:`${fp}_hist_${S.date}`,data:snap,updated_at:new Date().toISOString()},{id:`${fp}_audit`,data:AUDITS,updated_at:new Date().toISOString()}];
+      await fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(batch)});
+    }else{
+      await fetch(`${fb}/${fp}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)});
+      await fetch(`${fb}/${fp}/sa.json`,{method:"PATCH",body:JSON.stringify(S.sa)});
+      await fetch(`${fb}/${fp}/sr.json`,{method:"PATCH",body:JSON.stringify(S.sr)});
+    }
+    $("sy").textContent=(sbUrl&&sbKey?"⚡ ":"")+T("fb_ok");
     toast(lang==="ar"?"تمت المزامنة السحابية بنجاح ☁️":"Synchronisation Cloud réussie ☁️");
   }catch(e){$("sy").textContent=T("fb_off");toast("Erreur Cloud : "+e.message)}
 }
@@ -900,7 +971,7 @@ const xi=()=>{const m=mod==="f2"?"K3":"P21",isAr=lang==="ar";return`
   <input type="file" id="imp_file" accept=".xlsx" style="display:none">
   <button type="button" class="bp" id="imp_btn" style="background:#0f766e">📂 ${isAr?"استيراد ملف Excel (.xlsx) إلى التطبيق":"Importer un fichier Excel (.xlsx)"}</button>
 </div>
-<div class="card"><b>${T("cloud")}</b><div class="m">${fb?T("cloud_on")+esc(fb)+" (/"+MODS[mod].fb+")":T("cloud_off")}</div>
+<div class="card"><b>${T("cloud")}</b><div class="m">${sbUrl?("⚡ Supabase : "+esc(sbUrl)):fb?(T("cloud_on")+esc(fb)+" (/"+MODS[mod].fb+")"):T("cloud_off")}</div>
   <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
     <button type="button" class="bsm" id="sync_now_btn">🔄 ${isAr?"مزامنة السحابة الآن":"Synchroniser maintenant"}</button>
     <button type="button" class="bsm" id="fb_cfg_btn">☁️ ${isAr?"إعداد رابط السحابة":"Configurer Firebase"}</button>
@@ -978,16 +1049,32 @@ $("setb").onclick=()=>setView(view==="p"?prevView:"p");
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>setView(b.dataset.v));
 $("m").addEventListener("click",e=>{const t=e.target.closest("[data-u],[data-okall],.v");if(!t)return;if(t.dataset.u){uep=t.dataset.u;render();return}const clrSh=(kind,r,col)=>{const sh=kind==="sa"?({J:"A",K:"B",L:"C"}[col]||S.shift):({E:"A",F:"B",G:"C"}[col]||S.shift);const ks=kind==="sa"?["M","N","O","Q","R"]:["H","J","K"];ks.forEach(x=>setShField(kind,r,sh,x,""))};
 if(t.dataset.okall){const kind=t.dataset.okall,isS=kind==="sa",src=isS?DATA.sa:DATA.re,cs=isS?["J","K","L"]:["E","F","G"],lb=shLbls(),act=S.shift==="Tous"?cs:[cs[Math.max(0,lb.indexOf(S.shift))]];const rows=src.filter(r=>r.u===uep&&(!q||(r.g||r.d||"").toLowerCase().includes(q.toLowerCase())||(r.t||r.c||"").toLowerCase().includes(q.toLowerCase())));const hasFilled=rows.some(r=>act.some(c=>(S[kind][r.r]||{})[c]));const runOkAll=()=>{rows.forEach(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});act.forEach(c=>{o[c]="OK";clrSh(kind,r.r,c)});push(kind,r.r)});save();toast(lang==="ar"?"تمت تعبئة الكل بالأخضر ✔":"Tout passé en OK ✔");render()};runOkAll();return}
-const{k,r,c}=t.dataset,o=S[k][r]||(S[k][r]={}),seq=k==="sa"?["","OK","NOK"]:["","OK","NOK","NA"];const curV=o[c]||"";const doStep=()=>{o[c]=seq[(seq.indexOf(curV)+1)%seq.length];if(o[c]!=="NOK")clrSh(k,r,c);save();push(k,r);render()};doStep()});
+const{k,r,c}=t.dataset,o=S[k][r]||(S[k][r]={}),seq=k==="sa"?["","OK","NOK"]:["","OK","NOK","NA"];const curV=o[c]||"";const doStep=()=>{o[c]=seq[(seq.indexOf(curV)+1)%seq.length];if(o[c]!=="NOK")clrSh(k,r,c);const it=(k==="sa"?DATA.sa:DATA.re).find(x=>x.r==r);logAudit({sh:lb[cs.indexOf(c)]||S.shift,lbl:(it?it.u+" · "+(it.g||it.c):"#"+r),val:o[c]||"—"});save();push(k,r);render()};doStep()});
 $("m").addEventListener("input",e=>{const t=e.target;if(t.id==="q"){q=t.value;const p=t.selectionStart;render();const n=$("q");n.focus();n.setSelectionRange(p,p);return}if(!t.dataset.c)return;const sh=t.dataset.sh||(S.shift==="Tous"?shLbls()[0]:S.shift);setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);save();clearTimeout(t._t);t._t=setTimeout(()=>push(t.dataset.k,t.dataset.r),600)});
 $("m").addEventListener("change",e=>{const t=e.target;if(t.tagName==="SELECT"&&t.dataset.c){const sh=t.dataset.sh||(S.shift==="Tous"?shLbls()[0]:S.shift);setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);save();push(t.dataset.k,t.dataset.r);if(view==="d")render()}});
 applyLangUI();document.querySelectorAll(".swb").forEach(b=>b.classList.toggle("on",b.dataset.mod===mod));
 $("dt").value=S.date;$("sh").value=S.shift;$("dt").onchange=()=>switchDate($("dt").value);$("sh").onchange=()=>{S.shift=$("sh").value;save();render()};
-$("cfg").onclick=()=>{$("fbi").value=fb;$("fbm").classList.add("on");$("fbi").focus()};
+const setCloudTab=(t)=>{
+  $("cp_sb").classList.toggle("on",t==="sb");$("cp_fb").classList.toggle("on",t==="fb");
+  $("box_sb").style.display=t==="sb"?"block":"none";$("box_fb").style.display=t==="fb"?"block":"none";
+};
+$("cp_sb").onclick=()=>setCloudTab("sb");$("cp_fb").onclick=()=>setCloudTab("fb");
+$("cpy_sql").onclick=()=>{const s="create table if not exists k3_sync (id text primary key, data jsonb not null, updated_at timestamptz default now()); alter table k3_sync disable row level security;";if(navigator.clipboard)navigator.clipboard.writeText(s);toast(lang==="ar"?"تم نسخ كود SQL ✔":"SQL copié ✔")};
+$("cfg").onclick=()=>{$("opi").value=opName;$("sbi_u").value=sbUrl;$("sbi_k").value=sbKey;$("fbi").value=fb;setCloudTab(fb&&!sbUrl?"fb":"sb");$("fbm").classList.add("on")};
 $("fbc").onclick=()=>$("fbm").classList.remove("on");
 $("fbm").onclick=e=>{if(e.target===$("fbm"))$("fbm").classList.remove("on")};
-$("fbs").onclick=()=>{fb=$("fbi").value.trim().replace(/\/$/,"");$("fbm").classList.remove("on");try{localStorage.setItem("synthese_fb",fb)}catch(e){}if(fb){Object.keys(S.sa).forEach(r=>push("sa",r));Object.keys(S.sr).forEach(r=>push("sr",r));saveHist();pull()}else $("sy").textContent="";render()};
-setInterval(()=>{if(fb&&!document.hidden)pull()},12000);addEventListener("online",()=>{if(fb)pull()});pull();
+$("fbs").onclick=()=>{
+  opName=$("opi").value.trim();
+  sbUrl=$("sbi_u").value.trim().replace(/\/+$/,"");
+  sbKey=$("sbi_k").value.trim().replace(/^Sb_publishable_/,"sb_publishable_");
+  fb=$("fbi").value.trim().replace(/\/+$/,"");
+  try{localStorage.setItem("synthese_op",opName);localStorage.setItem("synthese_sb_url",sbUrl);localStorage.setItem("synthese_sb_key",sbKey);localStorage.setItem("synthese_fb",fb)}catch(e){}
+  $("fbm").classList.remove("on");
+  if(isOnlineCfg()){syncNow()}else{$("sy").textContent="";render()}
+};
+setInterval(()=>{if(isOnlineCfg()&&!document.hidden)pull()},8000);
+addEventListener("online",()=>{if(isOnlineCfg())pull()});
+pull();
 const ser=iso=>iso?Math.round((Date.parse(iso+"T00:00:00Z")-Date.UTC(1899,11,30))/864e5):"";
 function setC(x,ref,val){const re=new RegExp('<c r="'+ref+'"([^>]*?)\\s*(/>|>[\\s\\S]*?</c>)'),m=x.match(re);if(!m)return x;const s=(m[1].match(/ s="\d+"/)||[""])[0];let n;
 if(val===""||val==null)n=`<c r="${ref}"${s}/>`;else if(typeof val==="number")n=`<c r="${ref}"${s}><v>${val}</v></c>`;else n=`<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${esc(val)}</t></is></c>`;return x.replace(re,()=>n)}
@@ -1088,5 +1175,6 @@ const isD=()=>{const t=document.documentElement.getAttribute("data-theme");retur
 const paint=()=>{$("th").textContent=isD()?"☀️":"🌙";const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=isD()?"#0a1020":"#2563eb"};
 $("th").onclick=()=>{const n=isD()?"light":"dark";document.documentElement.setAttribute("data-theme",n);try{localStorage.setItem("synthese_theme",n)}catch(e){}paint()};paint();
 render();
+if(isOnlineCfg())pull();
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>{if(r&&r.update)r.update()}).catch(()=>{}));
 </script></body></html>
