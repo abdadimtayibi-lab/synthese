@@ -4,7 +4,6 @@
 <meta name="theme-color" content="#2563eb">
 <div id="rsm" class="md" role="dialog" aria-modal="true"><div class="mdb"><h4 id="rsmt">⚠️ Réinitialiser</h4><div class="m" id="rsmb">Effacer les modifications locales de cette synthèse et restaurer les données par défaut ?</div><div class="mdr"><button type="button" class="mdc" id="rsc">Annuler</button><button type="button" class="mds" style="background:var(--ko)" id="rso">Confirmer</button></div></div></div>
 <div id="fbm" class="md" role="dialog" aria-modal="true"><div class="mdb"><h4>☁️ Configuration Cloud (Firebase)</h4><div class="m" style="line-height:1.5">1. Dans Firebase (<b>Synthese K3-p21</b>) → <b>Databases &amp; Storage</b> → <b>Realtime Database</b> → <b>Create Database</b> (<i>Test mode</i>).<br>2. Copiez le lien <code>https://...firebasedatabase.app</code> et collez-le ci-dessous :</div><input id="fbi" type="url" placeholder="https://synthese-k3-p21-default-rtdb.firebasedatabase.app"><div class="mdr"><button type="button" class="mdc" id="fbc">Annuler</button><button type="button" class="mds" id="fbs">Enregistrer</button></div></div></div>
-<div id="pinm" class="md" role="dialog" aria-modal="true"><div class="mdb"><h4 id="pint">🔒 Code PIN requis</h4><div class="m" id="pinmsg">Entrez le code PIN pour modifier une case déjà remplie (défaut : 1234)</div><input id="pini" type="password" inputmode="numeric" maxlength="12" placeholder="••••"><div id="pinerr" class="m" style="color:var(--ko);margin-top:6px;display:none"></div><div class="mdr"><button type="button" class="mdc" id="pinc">Annuler</button><button type="button" class="mds" id="pins">Confirmer</button></div></div></div>
 <script>try{var _t=localStorage.getItem("synthese_theme");if(_t)document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Synthèse PDS"><link rel="apple-touch-icon" href="icon-192.png"><title>Synthèse Conformité Ferrage</title>
 <script>/*!
@@ -80,7 +79,7 @@ h3{margin:14px 2px 6px;color:var(--ac);letter-spacing:.5px}.chip{box-shadow:var(
 .arch-b{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.arch-c{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:700;cursor:pointer}.arch-c.on{background:#1e3a8a;color:#fff;border-color:#1e3a8a}
 .okall{width:100%;border:0;border-radius:12px;padding:10px 14px;margin-bottom:8px;font-weight:800;color:#fff;background:linear-gradient(135deg,#16a34a,#22c55e);box-shadow:var(--sh);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
 </style></head><body>
-<header><div class="htop"><h1 id="ht">SYNTHÈSE CONFORMITÉ FERRAGE — F2</h1><button id="setb" type="button" aria-label="Paramètres">⚙️</button></div><div class="sw" role="tablist" aria-label="Choisir la synthèse"><button type="button" class="swb on" data-mod="f2">🏭 K3</button><button type="button" class="swb" data-mod="p21">🚗 P21</button></div><div class="r"><input id="dt" type="date"><select id="sh"><option>A</option><option>B</option><option>N</option><option>Tous</option></select><span id="sy" style="flex:1;text-align:right;font-size:12px"></span><button id="th" type="button" aria-label="Mode jour / nuit"></button><button id="lkb" type="button" aria-label="PIN">🔒</button><button id="cfg" aria-label="Cloud">☁️</button></div></header>
+<header><div class="htop"><h1 id="ht">SYNTHÈSE CONFORMITÉ FERRAGE — F2</h1><button id="setb" type="button" aria-label="Paramètres">⚙️</button></div><div class="sw" role="tablist" aria-label="Choisir la synthèse"><button type="button" class="swb on" data-mod="f2">🏭 K3</button><button type="button" class="swb" data-mod="p21">🚗 P21</button></div><div class="r"><input id="dt" type="date"><select id="sh"><option>A</option><option>B</option><option>N</option><option>Tous</option></select><span id="sy" style="flex:1;text-align:right;font-size:12px"></span><button id="th" type="button" aria-label="Mode jour / nuit"></button><button id="cfg" aria-label="Cloud">☁️</button></div></header>
 <main id="m"></main>
 <nav><button data-v="d" class="on">📊<br><span>Dashboard</span></button><button data-v="s">📝<br><span>Saisie</span></button><button data-v="r">✅<br><span>Respect</span></button><button data-v="sup">👁️<br><span>Superviseur</span></button><button data-v="x">📤<br><span>Export</span></button></nav>
 <script>
@@ -250,19 +249,6 @@ const HISTS={f2:loadHist(MODS.f2),p21:loadHist(MODS.p21)};
 let mod="f2";try{const sm=localStorage.getItem("synthese_mod");if(sm&&MODS[sm])mod=sm}catch(e){}
 let DATA=MODS[mod].data,S=STATES[mod];
 let view="d",uep=DATA.uep[0],q="",fb="";try{fb=localStorage.getItem("synthese_fb")||""}catch(e){}
-let pinCode="1234",pinLock=true,pinUnlocked=false,_pinSetMode=false;
-try{const p=localStorage.getItem("synthese_pin");if(p)pinCode=p;const pl=localStorage.getItem("synthese_pinlock");if(pl==="0")pinLock=false}catch(e){}
-const updateLockBtn=()=>{const b=$("lkb");if(!b)return;b.textContent=!pinLock?"🔓":pinUnlocked?"🔓":"🔒";b.title=!pinLock?"Verrou désactivé":pinUnlocked?"Déverrouillé (cliquer pour verrouiller)":"Verrouillé par PIN"};
-let _pinCb=null;
-function askPin(msg,cb,setMode){
-  _pinCb=cb;_pinSetMode=!!setMode;
-  $("pint").textContent=lang==="ar"?(_pinSetMode?"🔑 رمز سري جديد":"🔒 الرمز السري مطلوب"):(_pinSetMode?"🔑 Nouveau code PIN":"🔒 Code PIN requis");
-  $("pinmsg").textContent=msg||(lang==="ar"?"أدخل الرمز السري للتعديل (الافتراضي: 1234)":"Entrez le code PIN pour modifier (défaut : 1234)");
-  $("pini").value="";$("pinerr").style.display="none";
-  $("pinm").classList.add("on");
-  setTimeout(()=>$("pini").focus(),50);
-}
-function requirePin(msg,cb){if(!pinLock||pinUnlocked){cb();return}askPin(msg,()=>{pinUnlocked=true;updateLockBtn();toast(lang==="ar"?"تم فتح القفل للتعديل 🔓":"Déverrouillé 🔓");cb()})}
 const saveHist=()=>{try{const h=HISTS[mod];const snap={date:S.date,shift:S.shift,sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:Date.now()};h[S.date]=snap;const ks=Object.keys(h).sort();while(ks.length>45){delete h[ks.shift()]}localStorage.setItem(MODS[mod].key+"_hist",JSON.stringify(h));if(fb){fetch(`${fb}/${MODS[mod].fb}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).catch(()=>{})}}catch(e){}};
 const save=()=>{try{localStorage.setItem(MODS[mod].key,JSON.stringify(S))}catch(e){}saveHist()};
 function blankDay(){
@@ -728,12 +714,8 @@ function supView(){
   </div>`;
 }
 function supSetSt(kind,r,sh,stKey,val){
-  const o=S[kind][r];if(!o)return;
-  const col=kind==="sa"?(SC[sh]||"K"):(RC[sh]||"F");
-  const curVal=o[col]||"";
-  const apply=()=>{setShField(kind,r,sh,stKey,val);save();push(kind,r);toast(lang==="ar"?"تم تحديث الحالة":"Statut mis à jour")};
-  if(pinLock&&!pinUnlocked&&(curVal==="OK"||curVal==="NOK")){askPin(apply);return}
-  apply();
+  if(!S[kind][r])return;
+  setShField(kind,r,sh,stKey,val);save();push(kind,r);toast(lang==="ar"?"تم تحديث الحالة":"Statut mis à jour");
 }
 async function syncNow(){
   if(!fb){toast(lang==="ar"?"يرجى إدخال رابط Firebase أولاً":"Configurez d'abord Firebase ☁️");return}
@@ -911,7 +893,6 @@ const prefs=()=>{const m=mod==="f2"?"K3":"P21";return`
 </div>
 <div class="card">
   <div class="set-row"><div><b>🎨 ${T("set_th")}</b><div class="m">${T("set_th_d")}</div></div><div class="seg"><button type="button" id="th_l" class="${!isD()?"on":""}">${T("th_l")}</button><button type="button" id="th_d" class="${isD()?"on":""}">${T("th_d")}</button></div></div>
-  <div class="set-row"><div><b>🔒 ${lang==="ar"?"قفل التعديل (OK / NOK)":"Verrouillage des saisies (PIN)"}</b><div class="m">${lang==="ar"?"يطلب الرمز السري عند تغيير أي حالة معبأة مسبقاً":"Code PIN requis pour modifier un statut déjà rempli"}</div></div><div class="seg"><button type="button" id="pin_tog" class="${pinLock?"on":""}">${pinLock?(lang==="ar"?"مفعّل":"Activé"):(lang==="ar"?"معطّل":"Désactivé")}</button><button type="button" id="pin_chg">${lang==="ar"?"تغيير PIN":"Changer PIN"}</button></div></div>
   <div class="set-row"><div><b>☁️ ${T("set_cl")}</b><div class="m">${fb?esc(fb):T("off")}</div></div><div class="seg"><button type="button" id="cl_cfg">${T("set_cl_b")}</button></div></div>
   <div class="set-row"><div><b>🗑️ ${T("set_rst").replace("{m}",m)}</b><div class="m">${T("set_rst_d")}</div></div><div class="seg"><button type="button" id="rst_btn">${T("set_rst_b")}</button></div></div>
 </div>
@@ -962,8 +943,6 @@ function render(){
     $("tr_now").onclick=async()=>{await translateStateFields(lang);toast(T("tr_done"));render()};
     $("th_l").onclick=()=>{document.documentElement.setAttribute("data-theme","light");try{localStorage.setItem("synthese_theme","light")}catch(e){}paint();render()};
     $("th_d").onclick=()=>{document.documentElement.setAttribute("data-theme","dark");try{localStorage.setItem("synthese_theme","dark")}catch(e){}paint();render()};
-    $("pin_tog").onclick=()=>{if(pinLock){askPin(lang==="ar"?"أدخل الرمز السري لتعطيل القفل":"Code PIN requis pour désactiver le verrou",()=>{pinLock=false;pinUnlocked=false;try{localStorage.setItem("synthese_pinlock","0")}catch(e){}updateLockBtn();render()})}else{pinLock=true;pinUnlocked=false;try{localStorage.setItem("synthese_pinlock","1")}catch(e){}updateLockBtn();render()}};
-    $("pin_chg").onclick=()=>{askPin(lang==="ar"?"أدخل الرمز السري الحالي":"Entrez le code PIN actuel",()=>{askPin(lang==="ar"?"أدخل الرمز السري الجديد (4 أرقام على الأقل)":"Entrez le nouveau code PIN (min 4 chiffres)",nv=>{pinCode=nv;try{localStorage.setItem("synthese_pin",pinCode)}catch(e){}toast(lang==="ar"?"تم تغيير الرمز السري ✔":"Code PIN modifié ✔")},true)})};
     $("cl_cfg").onclick=()=>$("cfg").click();
     $("rst_btn").onclick=()=>{const m=mod==="f2"?"K3":"P21";$("rsmt").textContent=T("rst_t").replace("{m}",m);$("rsmb").textContent=T("rst_b");$("rsm").classList.add("on")};
   }
@@ -977,8 +956,8 @@ function setView(v){view=v;if(v!=="p")prevView=v;document.querySelectorAll("nav 
 $("setb").onclick=()=>setView(view==="p"?prevView:"p");
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>setView(b.dataset.v));
 $("m").addEventListener("click",e=>{const t=e.target.closest("[data-u],[data-okall],.v");if(!t)return;if(t.dataset.u){uep=t.dataset.u;render();return}const clrSh=(kind,r,col)=>{const sh=kind==="sa"?({J:"A",K:"B",L:"C"}[col]||S.shift):({E:"A",F:"B",G:"C"}[col]||S.shift);const ks=kind==="sa"?["M","N","O","Q","R"]:["H","J","K"];ks.forEach(x=>setShField(kind,r,sh,x,""))};
-if(t.dataset.okall){const kind=t.dataset.okall,isS=kind==="sa",src=isS?DATA.sa:DATA.re,cs=isS?["J","K","L"]:["E","F","G"],lb=shLbls(),act=S.shift==="Tous"?cs:[cs[Math.max(0,lb.indexOf(S.shift))]];const rows=src.filter(r=>r.u===uep&&(!q||(r.g||r.d||"").toLowerCase().includes(q.toLowerCase())||(r.t||r.c||"").toLowerCase().includes(q.toLowerCase())));const hasFilled=rows.some(r=>act.some(c=>(S[kind][r.r]||{})[c]));const runOkAll=()=>{rows.forEach(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});act.forEach(c=>{o[c]="OK";clrSh(kind,r.r,c)});push(kind,r.r)});save();toast(lang==="ar"?"تمت تعبئة الكل بالأخضر ✔":"Tout passé en OK ✔");render()};if(hasFilled){requirePin(lang==="ar"?"هناك خانات معبأة مسبقاً. أدخل الرمز السري لتغييرها":"Des cases sont déjà remplies. Code PIN requis",runOkAll)}else{runOkAll()}return}
-const{k,r,c}=t.dataset,o=S[k][r]||(S[k][r]={}),seq=k==="sa"?["","OK","NOK"]:["","OK","NOK","NA"];const curV=o[c]||"";const doStep=()=>{o[c]=seq[(seq.indexOf(curV)+1)%seq.length];if(o[c]!=="NOK")clrSh(k,r,c);save();push(k,r);render()};if(curV){requirePin(lang==="ar"?"أدخل الرمز السري لتغيير حالة محددة مسبقاً (OK / NOK)":"Entrez le code PIN pour modifier un statut déjà saisi",doStep)}else{doStep()}});
+if(t.dataset.okall){const kind=t.dataset.okall,isS=kind==="sa",src=isS?DATA.sa:DATA.re,cs=isS?["J","K","L"]:["E","F","G"],lb=shLbls(),act=S.shift==="Tous"?cs:[cs[Math.max(0,lb.indexOf(S.shift))]];const rows=src.filter(r=>r.u===uep&&(!q||(r.g||r.d||"").toLowerCase().includes(q.toLowerCase())||(r.t||r.c||"").toLowerCase().includes(q.toLowerCase())));const hasFilled=rows.some(r=>act.some(c=>(S[kind][r.r]||{})[c]));const runOkAll=()=>{rows.forEach(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});act.forEach(c=>{o[c]="OK";clrSh(kind,r.r,c)});push(kind,r.r)});save();toast(lang==="ar"?"تمت تعبئة الكل بالأخضر ✔":"Tout passé en OK ✔");render()};runOkAll();return}
+const{k,r,c}=t.dataset,o=S[k][r]||(S[k][r]={}),seq=k==="sa"?["","OK","NOK"]:["","OK","NOK","NA"];const curV=o[c]||"";const doStep=()=>{o[c]=seq[(seq.indexOf(curV)+1)%seq.length];if(o[c]!=="NOK")clrSh(k,r,c);save();push(k,r);render()};doStep()});
 $("m").addEventListener("input",e=>{const t=e.target;if(t.id==="q"){q=t.value;const p=t.selectionStart;render();const n=$("q");n.focus();n.setSelectionRange(p,p);return}if(!t.dataset.c)return;const sh=t.dataset.sh||(S.shift==="Tous"?shLbls()[0]:S.shift);setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);save();clearTimeout(t._t);t._t=setTimeout(()=>push(t.dataset.k,t.dataset.r),600)});
 $("m").addEventListener("change",e=>{const t=e.target;if(t.tagName==="SELECT"&&t.dataset.c){const sh=t.dataset.sh||(S.shift==="Tous"?shLbls()[0]:S.shift);setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);save();push(t.dataset.k,t.dataset.r);if(view==="d")render()}});
 applyLangUI();document.querySelectorAll(".swb").forEach(b=>b.classList.toggle("on",b.dataset.mod===mod));
@@ -987,22 +966,7 @@ $("cfg").onclick=()=>{$("fbi").value=fb;$("fbm").classList.add("on");$("fbi").fo
 $("fbc").onclick=()=>$("fbm").classList.remove("on");
 $("fbm").onclick=e=>{if(e.target===$("fbm"))$("fbm").classList.remove("on")};
 $("fbs").onclick=()=>{fb=$("fbi").value.trim().replace(/\/$/,"");$("fbm").classList.remove("on");try{localStorage.setItem("synthese_fb",fb)}catch(e){}if(fb){Object.keys(S.sa).forEach(r=>push("sa",r));Object.keys(S.sr).forEach(r=>push("sr",r));saveHist();pull()}else $("sy").textContent="";render()};
-$("pinc").onclick=()=>{$("pinm").classList.remove("on");_pinCb=null;_pinSetMode=false};
-$("pinm").onclick=e=>{if(e.target===$("pinm")){$("pinm").classList.remove("on");_pinCb=null;_pinSetMode=false}};
-const submitPin=()=>{
-  const v=$("pini").value.trim();
-  if(_pinSetMode){
-    if(v.length<4){$("pinerr").textContent=lang==="ar"?"4 أرقام على الأقل":"Minimum 4 chiffres";$("pinerr").style.display="block";return}
-    $("pinm").classList.remove("on");const cb=_pinCb;_pinCb=null;_pinSetMode=false;if(cb)cb(v);return;
-  }
-  if(v===pinCode){$("pinm").classList.remove("on");const cb=_pinCb;_pinCb=null;if(cb)cb()}
-  else{$("pinerr").textContent=lang==="ar"?"الرمز السري غير صحيح":"Code PIN incorrect";$("pinerr").style.display="block";$("pini").select()}
-};
-$("pins").onclick=submitPin;
-$("pini").onkeydown=e=>{if(e.key==="Enter")submitPin()};
-$("lkb").onclick=()=>{if(!pinLock){pinLock=true;pinUnlocked=false;try{localStorage.setItem("synthese_pinlock","1")}catch(e){}updateLockBtn();toast(lang==="ar"?"تم تفعيل القفل 🔒":"Verrouillage activé 🔒");return}if(pinUnlocked){pinUnlocked=false;updateLockBtn();toast(lang==="ar"?"تم قفل التعديل 🔒":"Verrouillé 🔒")}else{askPin(lang==="ar"?"أدخل الرمز السري لفتح التعديل مؤقتاً":"Entrez le code PIN pour déverrouiller",()=>{pinUnlocked=true;updateLockBtn();toast(lang==="ar"?"تم فتح القفل 🔓":"Déverrouillé 🔓")})}};
-updateLockBtn();
-setInterval(pull,12000);pull();
+setInterval(()=>{if(fb&&!document.hidden)pull()},12000);addEventListener("online",()=>{if(fb)pull()});pull();
 const ser=iso=>iso?Math.round((Date.parse(iso+"T00:00:00Z")-Date.UTC(1899,11,30))/864e5):"";
 function setC(x,ref,val){const re=new RegExp('<c r="'+ref+'"([^>]*?)\\s*(/>|>[\\s\\S]*?</c>)'),m=x.match(re);if(!m)return x;const s=(m[1].match(/ s="\d+"/)||[""])[0];let n;
 if(val===""||val==null)n=`<c r="${ref}"${s}/>`;else if(typeof val==="number")n=`<c r="${ref}"${s}><v>${val}</v></c>`;else n=`<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${esc(val)}</t></is></c>`;return x.replace(re,()=>n)}
