@@ -606,7 +606,7 @@ function k3Def(r,saObj){
 }
 function k3Dash(a,b,n,op,er){
   const ueps=DATA.uep,techs=DATA.tech;
-  const matD=ueps.map(u=>techs.map(t=>DATA.sa.filter(r=>r.u===u&&r.t===t).reduce((s,r)=>s+k3Def(r),0)));
+  const matD=ueps.map(u=>techs.map(t=>S.pdp?0:DATA.sa.filter(r=>r.u===u&&r.t===t).reduce((s,r)=>s+k3Def(r),0)));
   const rowTot=matD.map(row=>row.reduce((x,y)=>x+y,0));
   const colTot=techs.map((_,j)=>matD.reduce((s,row)=>s+row[j],0));
   const grandTot=rowTot.reduce((x,y)=>x+y,0);
@@ -628,10 +628,11 @@ function k3Dash(a,b,n,op,er){
   const dayTableRows=K3_ARCH.days.map((d,idx)=>{
     const dStr=wk.dates[idx]||"";
     let arr=null,tArr=null,isLive=false,isArch=false,worked=false;
-    if(dStr&&dStr===S.date){arr=rowTot;tArr=colTot;isLive=true;worked=hasAnyShift(S.sa);}
+    const isPdp=(dStr&&dStr===S.date)?Boolean(S.pdp):Boolean(dStr&&HISTS[mod][dStr]&&HISTS[mod][dStr].pdp);
+    if(dStr&&dStr===S.date){if(!isPdp){arr=rowTot;tArr=colTot;isLive=true;worked=hasAnyShift(S.sa);}}
     else if(dStr&&HISTS[mod][dStr]&&HISTS[mod][dStr].sa){
       const hsa=HISTS[mod][dStr].sa;
-      worked=hasAnyShift(hsa);
+      worked=!isPdp&&hasAnyShift(hsa);
       if(worked){
         arr=ueps.map(u=>DATA.sa.filter(r=>r.u===u).reduce((s,r)=>s+k3Def(r,hsa),0));
         tArr=techs.map(t=>DATA.sa.filter(r=>r.t===t).reduce((s,r)=>s+k3Def(r,hsa),0));
@@ -644,7 +645,7 @@ function k3Dash(a,b,n,op,er){
     shownDays.push(d);dayUepArr.push(arr);dayTechArr.push(tArr);
     const tot=arr.reduce((x,y)=>x+y,0);
     const clickAttr=dStr?` style="cursor:pointer" onclick="switchDate('${dStr}')" title="${dStr}"`:"";
-    return`<tr${clickAttr}><td>${esc(d)}${isLive?" ★":isArch?" ●":""}</td>${arr.map(v=>`<td class="${v?dc(v):""}">${v||0}</td>`).join("")}<td><b>${tot}</b></td></tr>`;
+    return`<tr${clickAttr}><td>${esc(d)}${isPdp?` <span style="background:#f59e0b;color:#111827;font-size:10px;font-weight:800;padding:1px 5px;border-radius:6px">PDP</span>`:isLive?" ★":isArch?" ●":""}</td>${isPdp?`<td colspan="${ueps.length+1}" style="text-align:center;color:#d97706;font-weight:700">${lang==="ar"?"PDP — لا يوجد إنتاج":"PDP — Pas de production"}</td>`:arr.map(v=>`<td class="${v?dc(v):""}">${v||0}</td>`).join("")+`<td><b>${tot}</b></td>`}</tr>`;
   }).join("");
   const weekUepTot=ueps.map((_,i)=>dayUepArr.reduce((s,arr)=>s+(arr[i]||0),0));
   const weekGrand=weekUepTot.reduce((x,y)=>x+y,0);
@@ -669,7 +670,7 @@ function k3Dash(a,b,n,op,er){
   const wkCats=["S50","S51","S52","S01","S02","S03","S04","S05","S06","S07","S08","S09"];
   const wkIdx=Math.max(0,wkCats.indexOf(wk.sem));
   const s4Series=ueps.map((u,i)=>({name:u,vals:wkCats.map((w,wi)=>wi===wkIdx?(weekUepTot[i]||0):0)}));
-  return`<div class="k"><div><span>${T("k_conf")}</span><b class="${cls(rt(a))}">${pc(rt(a))}</b></div><div><span>${T("k_real")}</span><b>${a[0]+a[1]} / ${n}</b></div><div><span>${T("k_ec")}</span><b>${a[1]}</b></div><div><span>${T("k_resp")}</span><b class="${cls(rt(b))}">${pc(rt(b))}</b></div><div><span>${T("k_er")}</span><b>${b[1]}</b></div><div><span>${T("k_op")}</span><b>${op}</b></div></div>
+  return`${(S.pdp?`<div class="pdp-ban"><span>⏸️ <b>PDP</b> — ${lang==="ar"?"لا يوجد إنتاج في هذا اليوم":"Pas de production ce jour"} (${esc(S.date)})</span><button type="button" class="bsm" data-unpdp="1">${lang==="ar"?"إلغاء PDP":"Annuler PDP"}</button></div>`:"")}<div class="k"><div><span>${T("k_conf")}</span><b class="${cls(rt(a))}">${pc(rt(a))}</b></div><div><span>${T("k_real")}</span><b>${a[0]+a[1]} / ${n}</b></div><div><span>${T("k_ec")}</span><b>${a[1]}</b></div><div><span>${T("k_resp")}</span><b class="${cls(rt(b))}">${pc(rt(b))}</b></div><div><span>${T("k_er")}</span><b>${b[1]}</b></div><div><span>${T("k_op")}</span><b>${op}</b></div></div>
 <button type="button" class="ch-all" onclick="dlAllCharts()">📸 ${lang==="ar"?"تحميل صور جميع المبيانات (PNG)":"Télécharger tous les graphiques (PNG)"}</button>
 <h3>${esc(t1)}</h3><div class="card">${defTable}${svgStackedLine(ueps,s1Series,t1)}</div>
 <h3>${esc(t2)}</h3><div class="card">${topDayHtml}${svgPareto(topDayChart,t2)}</div>
@@ -702,7 +703,7 @@ const head=t=>{const a=rt(agg(r=>r.u===uep&&r.t===t)),n=DATA.sa.filter(r=>r.u===
 function list(kind){const isS=kind==="sa",src=isS?DATA.sa:DATA.re,cs=isS?["J","K","L"]:["E","F","G"],lb=shLbls();
 const rows=src.filter(r=>r.u===uep&&(!q||(r.g||r.d||"").toLowerCase().includes(q.toLowerCase())||(r.t||r.c||"").toLowerCase().includes(q.toLowerCase())));
 if(isS)rows.sort((a,b)=>ti(a.t)-ti(b.t));let pv=null;
-return`<div class="chips">${DATA.uep.map(u=>`<button class="chip ${u===uep?"on":""}" data-u="${esc(u)}">${esc(u)}</button>`).join("")}</div><input id="q" placeholder="${T("search")}" value="${esc(q)}" style="width:100%;margin-bottom:8px"><button type="button" class="okall" data-okall="${kind}">✅ ${lang==="ar"?"تعبئة الكل بالأخضر (OK)":"Tout mettre en OK"} · ${esc(uep)} (${esc(S.shift==="Tous"?T("all"):S.shift)})</button>`+rows.map(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});const act=S.shift==="Tous"?cs:[cs[Math.max(0,lb.indexOf(S.shift))]];
+return`${(S.pdp?`<div class="pdp-ban"><span>⏸️ <b>PDP</b> — ${lang==="ar"?"لا يوجد إنتاج في هذا اليوم":"Pas de production ce jour"} (${esc(S.date)})</span><button type="button" class="bsm" data-unpdp="1">${lang==="ar"?"إلغاء PDP":"Annuler PDP"}</button></div>`:"")}<div class="chips">${DATA.uep.map(u=>`<button class="chip ${u===uep?"on":""}" data-u="${esc(u)}">${esc(u)}</button>`).join("")}</div><input id="q" placeholder="${T("search")}" value="${esc(q)}" style="width:100%;margin-bottom:8px"><button type="button" class="okall" data-okall="${kind}">✅ ${lang==="ar"?"تعبئة الكل بالأخضر (OK)":"Tout mettre en OK"} · ${esc(uep)} (${esc(S.shift==="Tous"?T("all"):S.shift)})</button>`+rows.map(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});const act=S.shift==="Tous"?cs:[cs[Math.max(0,lb.indexOf(S.shift))]];
 const koSh=lb.filter((sh,idx)=>act.includes(cs[idx])&&o[cs[idx]]==="NOK");
 const hd=isS&&r.t!==pv?(pv=r.t,head(r.t)):"";return hd+`<div class="card it"><h4>${esc(isS?r.g:r.c)}</h4><div class="m">${isS?`${esc(r.t)} · ${esc(r.d)} ${r.c?"· ⚠ "+esc(r.c):""} · ${esc(r.o)}${r.s?" · Spec: "+esc(r.s):""}`:esc(r.d)}</div><div class="bt">${cs.map((c,i)=>`<span>${lb[i]}</span><button class="v ${o[c]||""} ${act.includes(c)?"":"dim"}" data-k="${kind}" data-r="${r.r}" data-c="${c}">${o[c]||"—"}</button>`).join("")}</div>${koSh.map(sh=>fields(kind,r.r,getShFields(kind,r.r,sh),r.m,r,sh)).join("")}</div>`}).join("")||`<div class='card'>${T("nores")}</div>`}
 async function syncNow(){
@@ -916,6 +917,7 @@ async function setLang(next){
 }
 function switchMod(next){if(!MODS[next]||next===mod)return;mod=next;try{localStorage.setItem("synthese_mod",mod)}catch(e){}DATA=MODS[mod].data;S=STATES[mod];uep=DATA.uep[0];q="";applyLangUI();$("dt").value=S.date;$("sh").value=S.shift;document.querySelectorAll(".swb").forEach(b=>b.classList.toggle("on",b.dataset.mod===mod));pull();render();scrollTo(0,0)}
 function render(){
+  if(typeof paintPdp==="function")paintPdp();
   $("m").innerHTML=view==="d"?dash():view==="s"?list("sa"):view==="r"?list("sr"):view==="x"?xi():prefs();
   if(view==="x"){
     $("ex").onclick=exportXlsx;
@@ -944,13 +946,15 @@ let prevView="d";
 function setView(v){view=v;if(v!=="p")prevView=v;document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));$("setb").classList.toggle("on",v==="p");render();scrollTo(0,0)}
 $("setb").onclick=()=>setView(view==="p"?prevView:"p");
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>setView(b.dataset.v));
-$("m").addEventListener("click",e=>{const t=e.target.closest("[data-u],[data-okall],.v");if(!t)return;if(t.dataset.u){uep=t.dataset.u;render();return}const clrSh=(kind,r,col)=>{const sh=kind==="sa"?({J:"A",K:"B",L:"C"}[col]||S.shift):({E:"A",F:"B",G:"C"}[col]||S.shift);const ks=kind==="sa"?["M","N","O","Q","R"]:["H","J","K"];ks.forEach(x=>setShField(kind,r,sh,x,""))};
+$("m").addEventListener("click",e=>{const t=e.target.closest("[data-u],[data-okall],[data-unpdp],.v");if(!t)return;if(t.dataset.unpdp){S.pdp=false;save();render();return}if(t.dataset.u){uep=t.dataset.u;render();return}const clrSh=(kind,r,col)=>{const sh=kind==="sa"?({J:"A",K:"B",L:"C"}[col]||S.shift):({E:"A",F:"B",G:"C"}[col]||S.shift);const ks=kind==="sa"?["M","N","O","Q","R"]:["H","J","K"];ks.forEach(x=>setShField(kind,r,sh,x,""))};
 if(t.dataset.okall){const kind=t.dataset.okall,isS=kind==="sa",src=isS?DATA.sa:DATA.re,cs=isS?["J","K","L"]:["E","F","G"],lb=shLbls(),act=S.shift==="Tous"?cs:[cs[Math.max(0,lb.indexOf(S.shift))]];const rows=src.filter(r=>r.u===uep&&(!q||(r.g||r.d||"").toLowerCase().includes(q.toLowerCase())||(r.t||r.c||"").toLowerCase().includes(q.toLowerCase())));const hasFilled=rows.some(r=>act.some(c=>(S[kind][r.r]||{})[c]));const runOkAll=()=>{rows.forEach(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});act.forEach(c=>{o[c]="OK";clrSh(kind,r.r,c)});push(kind,r.r)});save();toast(lang==="ar"?"تمت تعبئة الكل بالأخضر ✔":"Tout passé en OK ✔");render()};runOkAll();return}
-const{k,r,c}=t.dataset,o=S[k][r]||(S[k][r]={}),seq=k==="sa"?["","OK","NOK"]:["","OK","NOK","NA"];const curV=o[c]||"";const doStep=()=>{o[c]=seq[(seq.indexOf(curV)+1)%seq.length];if(o[c]!=="NOK")clrSh(k,r,c);const it=(k==="sa"?DATA.sa:DATA.re).find(x=>x.r==r);logAudit({sh:lb[cs.indexOf(c)]||S.shift,lbl:(it?it.u+" · "+(it.g||it.c):"#"+r),val:o[c]||"—"});save();push(k,r);render()};doStep()});
+const{k,r,c}=t.dataset,lb=shLbls(),cs=k==="sa"?["J","K","L"]:["E","F","G"],o=S[k][r]||(S[k][r]={}),seq=k==="sa"?["","OK","NOK"]:["","OK","NOK","NA"];const curV=o[c]||"";const doStep=()=>{o[c]=seq[(seq.indexOf(curV)+1)%seq.length];if(o[c]!=="NOK")clrSh(k,r,c);const it=(k==="sa"?DATA.sa:DATA.re).find(x=>x.r==r);logAudit({sh:lb[cs.indexOf(c)]||S.shift,lbl:(it?it.u+" · "+(it.g||it.c):"#"+r),val:o[c]||"—"});save();push(k,r);render()};doStep()});
 $("m").addEventListener("input",e=>{const t=e.target;if(t.id==="q"){q=t.value;const p=t.selectionStart;render();const n=$("q");n.focus();n.setSelectionRange(p,p);return}if(!t.dataset.c)return;const sh=t.dataset.sh||(S.shift==="Tous"?shLbls()[0]:S.shift);setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);save();clearTimeout(t._t);t._t=setTimeout(()=>push(t.dataset.k,t.dataset.r),600)});
 $("m").addEventListener("change",e=>{const t=e.target;if(t.tagName==="SELECT"&&t.dataset.c){const sh=t.dataset.sh||(S.shift==="Tous"?shLbls()[0]:S.shift);setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);save();push(t.dataset.k,t.dataset.r);if(view==="d")render()}});
 applyLangUI();document.querySelectorAll(".swb").forEach(b=>b.classList.toggle("on",b.dataset.mod===mod));
 $("dt").value=S.date;$("sh").value=S.shift;$("dt").onchange=()=>switchDate($("dt").value);$("sh").onchange=()=>{S.shift=$("sh").value;save();render()};
+const paintPdp=()=>{const b=$("pdp_b");if(!b)return;const on=Boolean(S.pdp);b.classList.toggle("on",on);b.textContent=on?"⏸️ PDP":"PDP";};
+$("pdp_b").onclick=()=>{S.pdp=!S.pdp;logAudit({sh:S.shift,lbl:"PDP · "+S.date,val:S.pdp?"PDP (Sans prod.)":"Production"});save();toast(S.pdp?(lang==="ar"?"تم تفعيل PDP: لا يوجد إنتاج في هذا اليوم":"PDP activé : Pas de production ce jour"):(lang==="ar"?"تم إلغاء PDP: يوم عمل عادي":"PDP désactivé : jour de production"));render()};
 const setCloudTab=(t)=>{
   $("cp_sb").classList.toggle("on",t==="sb");$("cp_fb").classList.toggle("on",t==="fb");
   $("box_sb").style.display=t==="sb"?"block":"none";$("box_fb").style.display=t==="fb"?"block":"none";
