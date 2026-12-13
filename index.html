@@ -348,10 +348,14 @@ function agg(f){let ok=0,ko=0;DATA.sa.filter(f).forEach(r=>{const o=S.sa[r.r];ok
 function agr(f){let ok=0,ko=0;DATA.re.filter(f).forEach(r=>{const o=S.sr[r.r],c=S.shift==="Tous"?["E","F","G"]:[{J:"E",K:"F",L:"G"}[SC[S.shift]]];ok+=cnt(o,c,"OK");ko+=cnt(o,c,"NOK")});return[ok,ko]}
 const rt=(a)=>a[0]+a[1]?a[0]/(a[0]+a[1]):null;
 function push(kind,r){
+  const o=S[kind]&&S[kind][r];if(o)o.t=Date.now();
   if(!isOnlineCfg())return;
-  const o=S[kind][r],fp=MODS[mod].fb;o.t=Date.now();
-  if(sbUrl&&sbKey){sbUpsert(`${fp}_${kind}_${r}`,o).then(()=>$("sy").textContent="⚡ "+T("fb_ok")).catch(()=>$("sy").textContent=T("fb_off"))}
-  else if(fb){fetch(`${fb}/${fp}/${kind}/${r}.json`,{method:"PUT",body:JSON.stringify(o)}).then(()=>$("sy").textContent=T("fb_ok")).catch(()=>$("sy").textContent=T("fb_off"))}
+  clearTimeout(window._pT);
+  window._pT=setTimeout(()=>{
+    const fp=MODS[mod].fb,snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:Date.now()};
+    if(sbUrl&&sbKey){sbUpsert(`${fp}_hist_${S.date}`,snap).then(()=>$("sy").textContent="⚡ "+T("fb_ok")).catch(()=>$("sy").textContent=T("fb_off"))}
+    else if(fb){fetch(`${fb}/${fp}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).then(()=>$("sy").textContent=T("fb_ok")).catch(()=>$("sy").textContent=T("fb_off"))}
+  },250);
 }
 async function pull(){
   if(!isOnlineCfg())return;
@@ -373,8 +377,7 @@ async function pull(){
       if(!j)return;
     }
     let ch=0;
-    ["sa","sr"].forEach(k=>Object.entries(j[k]||{}).forEach(([r,o])=>{const l=STATES[cur][k][r];if(o&&(!l||(o.t||0)>(l.t||0))){STATES[cur][k][r]=o;ch++}}));
-    if(j.hist){let hch=0;Object.entries(j.hist).forEach(([dk,ho])=>{const lh=HISTS[cur][dk];if(ho&&(!lh||(ho.ts||0)>(lh.ts||0))){HISTS[cur][dk]=ho;if(dk===STATES[cur].date)STATES[cur].pdp=Boolean(ho.pdp);hch++}});if(hch){try{localStorage.setItem(MODS[cur].key+"_hist",JSON.stringify(HISTS[cur]))}catch(e){}ch++}}
+    if(j.hist){let hch=0;Object.entries(j.hist).forEach(([dk,ho])=>{const lh=HISTS[cur][dk];if(ho&&(!lh||(ho.ts||0)>(lh.ts||0))){HISTS[cur][dk]=ho;if(dk===STATES[cur].date){if(ho.sa)STATES[cur].sa=JSON.parse(JSON.stringify(ho.sa));if(ho.sr)STATES[cur].sr=JSON.parse(JSON.stringify(ho.sr));STATES[cur].pdp=Boolean(ho.pdp);}hch++}});if(hch){try{localStorage.setItem(MODS[cur].key+"_hist",JSON.stringify(HISTS[cur]))}catch(e){}ch++}}
     if(Array.isArray(j.audit)&&j.audit.length&&(!AUDITS.length||(j.audit[0].ts||0)>(AUDITS[0].ts||0))){AUDITS=j.audit;try{localStorage.setItem("synthese_audits",JSON.stringify(AUDITS))}catch(e){}ch++}
     if(ch){try{localStorage.setItem(MODS[cur].key,JSON.stringify(STATES[cur]))}catch(e){}if(cur===mod)render()}
     $("sy").textContent=(sbUrl&&sbKey?"⚡ ":"")+T("fb_ok");
@@ -1081,6 +1084,15 @@ l.href=URL.createObjectURL(blob);l.download=`Synthese_Conformite_Ferrage_${mod==
 const isD=()=>{const t=document.documentElement.getAttribute("data-theme");return t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches};
 const paint=()=>{$("th").textContent=isD()?"☀️":"🌙";const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=isD()?"#0a1020":"#2563eb"};
 $("th").onclick=()=>{const n=isD()?"light":"dark";document.documentElement.setAttribute("data-theme",n);try{localStorage.setItem("synthese_theme",n)}catch(e){}paint()};paint();
+try{if(!localStorage.getItem("k3_fix_1210_arma_v1")&&K3_SEED_HIST["2026-12-10"]){
+  const d10=JSON.parse(JSON.stringify(K3_SEED_HIST["2026-12-10"]));
+  d10.ts=Date.now();d10.pdp=false;
+  HISTS.f2["2026-12-10"]=d10;
+  localStorage.setItem(MODS.f2.key+"_hist",JSON.stringify(HISTS.f2));
+  if(STATES.f2.date==="2026-12-10"){STATES.f2.sa=JSON.parse(JSON.stringify(d10.sa));STATES.f2.sr=JSON.parse(JSON.stringify(d10.sr));STATES.f2.pdp=false;localStorage.setItem(MODS.f2.key,JSON.stringify(STATES.f2));}
+  localStorage.setItem("k3_fix_1210_arma_v1","1");
+  if(sbUrl&&sbKey)sbUpsert("f2_hist_2026-12-10",d10).catch(()=>{});
+}}catch(e){}
 render();
 if(isOnlineCfg())pull();
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>{if(r&&r.update)r.update()}).catch(()=>{}));
