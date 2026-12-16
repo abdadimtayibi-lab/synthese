@@ -24,8 +24,17 @@
   </div>
   <div class="mdr"><button type="button" class="mdc" id="fbc">Annuler</button><button type="button" class="mds" id="fbs">Enregistrer &amp; Connecter</button></div>
 </div></div>
+<div id="imgm" class="md" role="dialog" aria-modal="true"><div class="mdb" style="max-height:90vh;overflow-y:auto;max-width:520px;width:94vw">
+  <h4 id="imgmt">📸 PNG</h4>
+  <div class="m" id="imgmh" style="margin-bottom:8px;line-height:1.4"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+    <button type="button" class="mds" id="img_share" style="display:none">📤 Enregistrer / Partager</button>
+    <button type="button" class="mdc" id="img_close">Fermer</button>
+  </div>
+  <div id="imgmb" style="display:grid;gap:10px"></div>
+</div></div>
 <script>try{var _t=localStorage.getItem("synthese_theme");if(_t)document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script>
-<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Synthèse PDS"><link rel="apple-touch-icon" href="icon-192.png"><title>Synthèse Conformité Ferrage</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="data:image/png;base64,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"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Synthèse PDS"><link rel="apple-touch-icon" href="data:image/png;base64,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"><title>Synthèse Conformité Ferrage</title>
 <script>/*!
 
 JSZip v3.10.2 - A JavaScript class for generating and reading zip files
@@ -589,14 +598,16 @@ function svgPlanAction(saActs,srActs,eq,dateStr,title){
   const H=Math.max(90,curY+2);
   return`<div class="ch-w" data-chart-title="${esc(title||"Plan d'action")}"><svg viewBox="0 0 ${W} ${H}" class="ch-s" style="min-width:560px">${body}</svg>${chBtn()}</div>`;
 }
+const isIOSDev=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 function renderChartToPng(wrap){
   return new Promise((resolve,reject)=>{
     const svg=wrap&&wrap.querySelector("svg");if(!svg)return reject(new Error("No SVG"));
     const title=wrap.getAttribute("data-chart-title")||"Synthèse";
     const vb=(svg.getAttribute("viewBox")||"0 0 560 200").split(/\s+/).map(Number);
     const sw=vb[2]||560,sh=vb[3]||200;
-    let sc=sw>750?4:6;
-    while(sc>2&&((sw+24)*sc>4000||((sw+24)*sc)*((sh+56)*sc)>14500000))sc--;
+    const ios=isIOSDev(),maxW=ios?2400:4000,maxPx=ios?4500000:14500000;
+    let sc=sw>750?(ios?3:4):(ios?4:6);
+    while(sc>2&&((sw+24)*sc>maxW||((sw+24)*sc)*((sh+56)*sc)>maxPx))sc--;
     const pad=12*sc,hdr=34*sc,cw=sw*sc+pad*2,ch=sh*sc+pad*2+hdr;
     const clone=svg.cloneNode(true);
     clone.setAttribute("xmlns","http://www.w3.org/2000/svg");
@@ -606,32 +617,48 @@ function renderChartToPng(wrap){
     st.textContent=".ch-t{font-family:system-ui,-apple-system,sans-serif;font-size:11px;font-weight:700;fill:#475569}.ch-v{font-family:system-ui,-apple-system,sans-serif;font-size:11px;font-weight:800;fill:#0f172a}.ch-g{stroke:#cbd5e1;stroke-dasharray:3 3;stroke-width:1}";
     clone.insertBefore(st,clone.firstChild);
     const xml=new XMLSerializer().serializeToString(clone);
-    const svgBlob=new Blob([xml],{type:"image/svg+xml;charset=utf-8"});
-    const url=URL.createObjectURL(svgBlob);
+    const svgUrl="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(xml);
     const img=new Image();
     img.onload=()=>{
-      const cv=document.createElement("canvas");cv.width=cw;cv.height=ch;
-      const ctx=cv.getContext("2d");
-      ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
-      ctx.fillStyle="#ffffff";ctx.fillRect(0,0,cw,ch);
-      ctx.fillStyle="#1e293b";ctx.fillRect(0,0,cw,hdr);
-      ctx.fillStyle="#ffffff";ctx.font=`bold ${13*sc}px system-ui,-apple-system,sans-serif`;
-      ctx.fillText(title,pad,22*sc);
-      ctx.drawImage(img,pad,hdr+pad,sw*sc,sh*sc);
-      URL.revokeObjectURL(url);
-      cv.toBlob(b=>b?resolve({blob:b,title}):reject(new Error("PNG failed")),"image/png");
+      try{
+        const cv=document.createElement("canvas");cv.width=cw;cv.height=ch;
+        const ctx=cv.getContext("2d");
+        ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+        ctx.fillStyle="#ffffff";ctx.fillRect(0,0,cw,ch);
+        ctx.fillStyle="#1e293b";ctx.fillRect(0,0,cw,hdr);
+        ctx.fillStyle="#ffffff";ctx.font=`bold ${13*sc}px system-ui,-apple-system,sans-serif`;
+        ctx.fillText(title,pad,22*sc);
+        ctx.drawImage(img,pad,hdr+pad,sw*sc,sh*sc);
+        const dataUrl=cv.toDataURL("image/png");
+        cv.toBlob(b=>b?resolve({blob:b,dataUrl,title}):reject(new Error("PNG failed")),"image/png");
+      }catch(err){reject(err)}
     };
-    img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("SVG load failed"))};
-    img.src=url;
+    img.onerror=()=>reject(new Error("SVG load failed"));
+    img.src=svgUrl;
   });
+}
+function openPngModal(items){
+  const m=$("imgm"),mb=$("imgmb"),sb=$("img_share");
+  $("imgmt").textContent=lang==="ar"?`📸 صور المبيانات (${items.length})`:`📸 Images PNG (${items.length})`;
+  $("imgmh").textContent=lang==="ar"?"على iPhone: اضغط «حفظ / مشاركة» ثم اختر حفظ الصورة، أو اضغط مطولاً على أي صورة لحفظها في الصور.":"Sur iPhone : appuyez sur « Enregistrer / Partager » puis Enregistrer l'image, ou maintenez l'image appuyée.";
+  $("img_close").textContent=lang==="ar"?"إغلاق":"Fermer";
+  const files=items.map(x=>new File([x.blob],x.fname,{type:"image/png"}));
+  const canSh=Boolean(navigator.canShare&&navigator.share&&navigator.canShare({files}));
+  sb.style.display=canSh?"inline-block":"none";
+  sb.textContent=lang==="ar"?(items.length>1?"📤 حفظ الكل في الصور":"📤 حفظ في الصور"):(items.length>1?"📤 Tout enregistrer (iPhone)":"📤 Enregistrer (iPhone)");
+  sb.onclick=async()=>{try{await navigator.share({files,title:"Synthèse PDS"})}catch(e){}};
+  mb.innerHTML=items.map(x=>`<div style="border:1px solid var(--bd);border-radius:10px;padding:8px;background:var(--bg)"><div style="font-size:12px;font-weight:700;margin-bottom:6px">${esc(x.title)}</div><img src="${x.dataUrl}" style="width:100%;border-radius:8px;display:block;border:1px solid #cbd5e1"><a href="${x.dataUrl}" download="${esc(x.fname)}" class="bsm" style="display:inline-block;margin-top:6px;text-decoration:none">⬇️ ${esc(x.fname)}</a></div>`).join("");
+  m.classList.add("on");
 }
 async function dlChart(btn,forcedWrap){
   try{
     const wrap=forcedWrap||btn.closest(".ch-w");
-    const{blob,title}=await renderChartToPng(wrap);
+    const{blob,dataUrl,title}=await renderChartToPng(wrap);
     const slug=title.toLowerCase().replace(/[^a-z0-9؀-ۿ]+/gi,"_").replace(/^_|_$/g,"").slice(0,40)||"chart";
+    const fname=`${slug}_${S.date}.png`;
+    if(isIOSDev()){openPngModal([{blob,dataUrl,title,fname}]);return}
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);
-    a.download=`${slug}_${S.date}.png`;a.click();
+    a.download=fname;a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),1500);
     if(!forcedWrap)toast(lang==="ar"?"تم تحميل صورة المبيان":"Image PNG téléchargée");
   }catch(e){toast("Erreur PNG : "+e.message)}
@@ -639,6 +666,17 @@ async function dlChart(btn,forcedWrap){
 async function dlAllCharts(){
   const wraps=[...document.querySelectorAll(".ch-w[data-chart-title]")];
   if(!wraps.length){toast(lang==="ar"?"لا توجد مبيانات للتحميل":"Aucun graphique disponible");return}
+  if(isIOSDev()){
+    toast(lang==="ar"?"جاري تجهيز الصور للآيفون...":"Préparation des images...");
+    const items=[];
+    for(const w of wraps){
+      const{blob,dataUrl,title}=await renderChartToPng(w);
+      const slug=title.toLowerCase().replace(/[^a-z0-9؀-ۿ]+/gi,"_").replace(/^_|_$/g,"").slice(0,40)||"chart";
+      items.push({blob,dataUrl,title,fname:`${slug}_${S.date}.png`});
+    }
+    openPngModal(items);
+    return;
+  }
   for(let i=0;i<wraps.length;i++){
     await dlChart(null,wraps[i]);
     if(i<wraps.length-1)await new Promise(r=>setTimeout(r,350));
@@ -1022,6 +1060,8 @@ $("cp_sb").onclick=()=>setCloudTab("sb");$("cp_fb").onclick=()=>setCloudTab("fb"
 $("cpy_sql").onclick=()=>{const s="create table if not exists k3_sync (id text primary key, data jsonb not null, updated_at timestamptz default now()); alter table k3_sync disable row level security;";if(navigator.clipboard)navigator.clipboard.writeText(s);toast(lang==="ar"?"تم نسخ كود SQL ✔":"SQL copié ✔")};
 $("cfg").onclick=()=>{$("opi").value=opName;$("sbi_u").value=sbUrl;$("sbi_k").value=sbKey;$("fbi").value=fb;setCloudTab(fb&&!sbUrl?"fb":"sb");$("fbm").classList.add("on")};
 $("fbc").onclick=()=>$("fbm").classList.remove("on");
+$("img_close").onclick=()=>$("imgm").classList.remove("on");
+$("imgm").onclick=e=>{if(e.target===$("imgm"))$("imgm").classList.remove("on")};
 $("fbm").onclick=e=>{if(e.target===$("fbm"))$("fbm").classList.remove("on")};
 $("fbs").onclick=()=>{
   opName=$("opi").value.trim();
