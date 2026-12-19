@@ -402,8 +402,16 @@ const SC={A:"J",B:"K",C:"L",N:"L"},RC={A:"E",B:"F",C:"G",N:"G"},cols=()=>S.shift
 const activeShifts=()=>S.shift==="Tous"?shLbls():[S.shift];
 function getShFields(kind,r,sh){
   const o=S[kind][r]||(S[kind][r]={});
+  const hadBySh=Boolean(o.bySh&&o.bySh[sh]);
   if(!o.bySh)o.bySh={};
-  if(!o.bySh[sh])o.bySh[sh]={};
+  if(!o.bySh[sh]){
+    const ks=kind==="sa"?["M","N","O","P","Q","R"]:["H","I","J","K"];
+    const col=kind==="sa"?(SC[sh]||"K"):(RC[sh]||"F");
+    const init={};
+    const isLegacy=!hadBySh&&ks.some(x=>o[x]!==undefined&&o[x]!=="");
+    if(isLegacy&&o[col]==="NOK"){ks.forEach(x=>{if(o[x]!==undefined)init[x]=o[x]});}
+    o.bySh[sh]=init;
+  }
   return o.bySh[sh];
 }
 function setShField(kind,r,sh,c,val){
@@ -478,12 +486,14 @@ async function pull(force){
 }
 function mat(rows,cols_,f,tot){return`<div class="sc"><table><tr><th>UEP</th>${cols_.map(c=>`<th>${esc(c)}</th>`).join("")}</tr>${rows.map(u=>`<tr><td>${esc(u)}</td>${cols_.map(c=>{const a=f(u,c);return`<td class="${cls(a)}">${pc(a)}</td>`}).join("")}</tr>`).join("")}<tr><td>Total</td>${cols_.map(c=>{const a=tot(c);return`<td class="${cls(a)}"><b>${pc(a)}</b></td>`}).join("")}</tr></table></div>`}
 function chBtn(){return`<div class="ch-bar"><button type="button" class="ch-dl" onclick="dlChart(this)">📸 ${lang==="ar"?"تحميل صورة":"Télécharger PNG"}</button></div>`}
-const XL_PAL=["#1f77b4","#ff7f0e","#2ca02c","#d62728","#9467bd","#8c564b","#e377c2","#7f7f7f","#bcbd22","#17becf","#0ea5e9","#f43f5e","#10b981","#a855f7"];
+const XL_PAL=["#1f77b4","#ff7f0e","#2ca02c","#d62728","#9467bd","#8c564b","#e377c2","#7f7f7f","#bcbd22","#17becf","#0ea5e9","#f43f5e","#10b981","#a855f7","#ec4899","#f97316","#14b8a6","#eab308"];
+const UEP_COL={"ARMA":"#1f77b4","CDC D":"#ff7f0e","CDC G":"#2ca02c","MEF":"#d62728","OUV":"#9467bd","PFS":"#8c564b","UAR":"#e377c2","TABCO":"#7f7f7f","UAV":"#bcbd22","AT6":"#17becf","Berceau":"#17becf"};
+const TECH_COL={"Arc MIG / MAG":"#1f77b4","Soudage Laser":"#ff7f0e","Encollage":"#2ca02c","Encollage structural manuel (tirets)":"#d62728","IG":"#9467bd","Vis, Axes & Ecrous soudés":"#8c564b","ASPECT":"#e377c2","PtSE":"#7f7f7f","Arc tiré":"#bcbd22","Arc Tiré":"#bcbd22","Marquage VIN":"#17becf","Rivetage Aveugle":"#0ea5e9","Rivetage Ail":"#0ea5e9","Sertissage ecrous & vis":"#f43f5e","Vissage":"#10b981","Sertissage Lame & Robotisé":"#a855f7","Cloison":"#f97316","PO":"#eab308","Clinchage":"#14b8a6","REP (Berceau)":"#ec4899"};
 function svgStackedLine(cats,series,title){
   // series: [{name, vals:[...]}]
   const W=620,pl=36,pr=16,pt=34,ph=150,pbBase=36;
   const active=series.filter(s=>s.vals.some(v=>v>0));
-  const legItems=series.map((s,idx)=>({name:s.name,color:XL_PAL[idx%XL_PAL.length]}));
+  const legItems=series.map((s,idx)=>({name:s.name,color:s.color||XL_PAL[idx%XL_PAL.length]}));
   const perRow=cats.length>8?5:6;
   const legRows=Math.ceil((legItems.length+1)/perRow);
   const H=pt+ph+pbBase+legRows*16+10;
@@ -507,7 +517,7 @@ function svgStackedLine(cats,series,title){
     series.forEach((s,si)=>{
       const val=s.vals[ci]||0;
       if(val<=0)return;
-      const h=(val/mx)*ph,y=yCur-h,col=XL_PAL[si%XL_PAL.length];
+      const h=(val/mx)*ph,y=yCur-h,col=s.color||XL_PAL[si%XL_PAL.length];
       bars+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${col}"/>`;
       if(h>=10)bars+=`<text x="${cx.toFixed(1)}" y="${(y+h/2+3.5).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#0f172a">${val}</text>`;
       yCur=y;
@@ -796,11 +806,11 @@ function k3Dash(a,b,n,op,er){
   const t3=(lang==="ar"?"متابعة العيوب حسب اليوم":"SUIVI PAR JOUR DES DÉFAUTS PDS — "+wk.sem+" — par unité");
   const t4=(lang==="ar"?"متابعة العيوب حسب الأسبوع":"SUIVI PAR SEMAINE DES DÉFAUTS PDS — par unité");
   const t5=(lang==="ar"?"أبرز عيوب الأسبوع":"DIAGRAMME DE PARETO — TOP DÉFAUTS DE LA SEMAINE — "+wk.sem);
-  const s1Series=techs.map((t,j)=>({name:t,vals:ueps.map((_,i)=>matD[i][j])}));
-  const s2Series=ueps.map((u,i)=>({name:u,vals:dayUepArr.map(arr=>arr[i]||0)}));
+  const s1Series=techs.map((t,j)=>({name:t,color:TECH_COL[t]||XL_PAL[j%XL_PAL.length],vals:ueps.map((_,i)=>matD[i][j])}));
+  const s2Series=ueps.map((u,i)=>({name:u,color:UEP_COL[u]||XL_PAL[i%XL_PAL.length],vals:dayUepArr.map(arr=>arr[i]||0)}));
   const wkCats=["S50","S51","S52","S01","S02","S03","S04","S05","S06","S07","S08","S09"];
   const wkIdx=Math.max(0,wkCats.indexOf(wk.sem));
-  const s4Series=ueps.map((u,i)=>({name:u,vals:wkCats.map((w,wi)=>wi===wkIdx?(weekUepTot[i]||0):0)}));
+  const s4Series=ueps.map((u,i)=>({name:u,color:UEP_COL[u]||XL_PAL[i%XL_PAL.length],vals:wkCats.map((w,wi)=>wi===wkIdx?(weekUepTot[i]||0):0)}));
   return`${(S.pdp?`<div class="pdp-ban"><span>⏸️ <b>PDP</b> — ${lang==="ar"?"لا يوجد إنتاج في هذا اليوم":"Pas de production ce jour"} (${esc(S.date)})</span><button type="button" class="bsm" data-unpdp="1">${lang==="ar"?"إلغاء PDP":"Annuler PDP"}</button></div>`:"")}<div class="k"><div><span>${T("k_conf")}</span><b class="${cls(rt(a))}">${pc(rt(a))}</b></div><div><span>${T("k_real")}</span><b>${a[0]+a[1]} / ${n}</b></div><div><span>${T("k_ec")}</span><b>${a[1]}</b></div><div><span>${T("k_resp")}</span><b class="${cls(rt(b))}">${pc(rt(b))}</b></div><div><span>${T("k_er")}</span><b>${b[1]}</b></div><div><span>${T("k_op")}</span><b>${op}</b></div></div>
 <button type="button" class="ch-all" onclick="dlAllCharts()">📸 ${lang==="ar"?"تحميل صور جميع المبيانات (PNG)":"Télécharger tous les graphiques (PNG)"}</button>
 <h3>${esc(t1)}</h3><div class="card">${defTable}${svgStackedLine(ueps,s1Series,t1)}</div>
