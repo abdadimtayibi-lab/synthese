@@ -2,37 +2,6 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
-<div id="rsm" class="md" role="dialog" aria-modal="true"><div class="mdb"><h4 id="rsmt">⚠️ Réinitialiser</h4><div class="m" id="rsmb">Effacer les modifications locales de cette synthèse et restaurer les données par défaut ?</div><div class="mdr"><button type="button" class="mdc" id="rsc">Annuler</button><button type="button" class="mds" style="background:var(--ko)" id="rso">Confirmer</button></div></div></div>
-<div id="fbm" class="md" role="dialog" aria-modal="true"><div class="mdb" style="max-height:88vh;overflow-y:auto">
-  <h4>☁️ Cloud Online (Supabase / Firebase)</h4>
-  <div class="m">Nom d'utilisateur / Opérateur (pour le journal d'audit) :</div>
-  <input id="opi" type="text" placeholder="Ex: Abdeladim / Chef Équipe C">
-  <div class="seg" style="margin:8px 0">
-    <button type="button" id="cp_sb" class="on">⚡ Supabase (Recommandé)</button>
-    <button type="button" id="cp_fb">🔥 Firebase</button>
-  </div>
-  <div id="box_sb">
-    <div class="m" style="line-height:1.45">1. Sur <b>supabase.com</b> → <b>SQL Editor</b>, exécutez ce code une seule fois :<br>
-    <code style="display:block;background:var(--bg);padding:6px;border-radius:8px;font-size:10.5px;margin:4px 0;user-select:all">create table if not exists k3_sync (id text primary key, data jsonb not null, updated_at timestamptz default now()); alter table k3_sync disable row level security;</code></div>
-    <button type="button" class="bsm" id="cpy_sql" style="margin-bottom:6px">📋 Copier le SQL</button>
-    <input id="sbi_u" type="url" placeholder="Project URL : https://xxxx.supabase.co">
-    <input id="sbi_k" type="text" placeholder="Anon Public Key : eyJhbGciOi...">
-  </div>
-  <div id="box_fb" style="display:none">
-    <div class="m" style="line-height:1.45">Dans Firebase (<b>Synthese K3-p21</b>) → <b>Realtime Database</b> → collez l'URL :</div>
-    <input id="fbi" type="url" placeholder="https://synthese-k3-p21-default-rtdb.firebasedatabase.app">
-  </div>
-  <div class="mdr"><button type="button" class="mdc" id="fbc">Annuler</button><button type="button" class="mds" id="fbs">Enregistrer &amp; Connecter</button></div>
-</div></div>
-<div id="imgm" class="md" role="dialog" aria-modal="true"><div class="mdb" style="max-height:90vh;overflow-y:auto;max-width:520px;width:94vw">
-  <h4 id="imgmt">📸 PNG</h4>
-  <div class="m" id="imgmh" style="margin-bottom:8px;line-height:1.4"></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-    <button type="button" class="mds" id="img_share" style="display:none">📤 Enregistrer / Partager</button>
-    <button type="button" class="mdc" id="img_close">Fermer</button>
-  </div>
-  <div id="imgmb" style="display:grid;gap:10px"></div>
-</div></div>
 <script>try{var _t=localStorage.getItem("synthese_theme");if(_t)document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="data:image/png;base64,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"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Synthèse PDS"><link rel="apple-touch-icon" href="data:image/png;base64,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"><title>Synthèse Conformité Ferrage</title>
 <script>/*!
@@ -127,6 +96,38 @@ nav button{transition:color .15s ease}nav button.on{color:var(--ac);border-top:3
 .ch-all{background:var(--gr);box-shadow:var(--sh)}
 .chip{border-radius:999px;font-size:12px;padding:6px 13px}
 </style></head><body>
+<div id="rsm" class="md" role="dialog" aria-modal="true"><div class="mdb"><h4 id="rsmt">⚠️ Réinitialiser</h4><div class="m" id="rsmb">Effacer les modifications locales de cette synthèse et restaurer les données par défaut ?</div><div class="mdr"><button type="button" class="mdc" id="rsc">Annuler</button><button type="button" class="mds" style="background:var(--ko)" id="rso">Confirmer</button></div></div></div>
+<div id="fbm" class="md" role="dialog" aria-modal="true"><div class="mdb" style="max-height:88vh;overflow-y:auto">
+  <h4>☁️ Cloud Online (Supabase / Firebase)</h4>
+  <div class="m">Nom d'utilisateur / Opérateur (pour le journal d'audit) :</div>
+  <input id="opi" type="text" placeholder="Ex: Abdeladim / Chef Équipe C">
+  <div class="seg" style="margin:8px 0">
+    <button type="button" id="cp_sb" class="on">⚡ Supabase (Recommandé)</button>
+    <button type="button" id="cp_fb">🔥 Firebase</button>
+  </div>
+  <div id="box_sb">
+    <div class="m" style="line-height:1.45">1. Sur <b>supabase.com</b> → <b>SQL Editor</b>, exécutez ce code une seule fois :<br>
+    <code style="display:block;background:var(--bg);padding:6px;border-radius:8px;font-size:10.5px;margin:4px 0;user-select:all">create table if not exists k3_sync (id text primary key, data jsonb not null, updated_at timestamptz default now()); alter table k3_sync disable row level security;</code></div>
+    <button type="button" class="bsm" id="cpy_sql" style="margin-bottom:6px">📋 Copier le SQL</button>
+    <input id="sbi_u" type="url" placeholder="Project URL : https://xxxx.supabase.co">
+    <input id="sbi_k" type="text" placeholder="Anon Public Key : eyJhbGciOi...">
+  </div>
+  <div id="box_fb" style="display:none">
+    <div class="m" style="line-height:1.45">Dans Firebase (<b>Synthese K3-p21</b>) → <b>Realtime Database</b> → collez l'URL :</div>
+    <input id="fbi" type="url" placeholder="https://synthese-k3-p21-default-rtdb.firebasedatabase.app">
+  </div>
+  <div class="mdr"><button type="button" class="mdc" id="fbc">Annuler</button><button type="button" class="mds" id="fbs">Enregistrer &amp; Connecter</button></div>
+</div></div>
+<div id="imgm" class="md" role="dialog" aria-modal="true"><div class="mdb" style="max-height:90vh;overflow-y:auto;max-width:520px;width:94vw">
+  <h4 id="imgmt">📸 PNG</h4>
+  <div class="m" id="imgmh" style="margin-bottom:8px;line-height:1.4"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+    <button type="button" class="mds" id="img_share" style="display:none">📤 Enregistrer / Partager</button>
+    <button type="button" class="mdc" id="img_close">Fermer</button>
+  </div>
+  <div id="imgmb" style="display:grid;gap:10px"></div>
+</div></div>
+
 <header><div class="htop"><h1 id="ht">SYNTHÈSE CONFORMITÉ FERRAGE — F2</h1><button id="setb" type="button" aria-label="Paramètres">⚙️</button></div><div class="sw" role="tablist" aria-label="Choisir la synthèse"><button type="button" class="swb on" data-mod="f2">🏭 K3</button><button type="button" class="swb" data-mod="p21">🚗 P21</button></div><div class="r"><input id="dt" type="date"><select id="sh"><option>A</option><option>B</option><option>N</option><option>Tous</option></select><button id="pdp_b" type="button" class="pdpb">PDP</button><span id="sy" style="flex:1;text-align:right;font-size:12px"></span><button id="th" type="button" aria-label="Mode jour / nuit"></button><button id="cfg" aria-label="Cloud">☁️</button></div></header>
 <main id="m"></main>
 <nav><button data-v="d" class="on">📊<br><span>Dashboard</span></button><button data-v="s">📝<br><span>Saisie</span></button><button data-v="r">✅<br><span>Respect</span></button><button data-v="x">📤<br><span>Export</span></button></nav>
