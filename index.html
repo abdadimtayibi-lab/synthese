@@ -809,8 +809,18 @@ function k3Dash(a,b,n,op,er){
   const s1Series=techs.map((t,j)=>({name:t,color:TECH_COL[t]||XL_PAL[j%XL_PAL.length],vals:ueps.map((_,i)=>matD[i][j])}));
   const s2Series=ueps.map((u,i)=>({name:u,color:UEP_COL[u]||XL_PAL[i%XL_PAL.length],vals:dayUepArr.map(arr=>arr[i]||0)}));
   const wkCats=["S50","S51","S52","S01","S02","S03","S04","S05","S06","S07","S08","S09"];
-  const wkIdx=Math.max(0,wkCats.indexOf(wk.sem));
-  const s4Series=ueps.map((u,i)=>({name:u,color:UEP_COL[u]||XL_PAL[i%XL_PAL.length],vals:wkCats.map((w,wi)=>wi===wkIdx?(weekUepTot[i]||0):0)}));
+  const wkTotals={};wkCats.forEach(w=>{wkTotals[w]=ueps.map(()=>0)});
+  const seenWkDates=new Set();
+  const addDayToWk=(dStr,saObj,isPdpDay)=>{
+    if(!dStr||isPdpDay||seenWkDates.has(dStr)||!hasAnyShift(saObj))return;
+    seenWkDates.add(dStr);
+    const w=isoWeekInfo(dStr).sem;
+    if(!wkTotals[w])return;
+    ueps.forEach((u,i)=>{wkTotals[w][i]+=DATA.sa.filter(r=>r.u===u).reduce((s,r)=>s+k3Def(r,saObj),0)});
+  };
+  addDayToWk(S.date,S.sa,Boolean(S.pdp));
+  Object.keys(HISTS[mod]).forEach(dStr=>{const ho=HISTS[mod][dStr];if(ho&&ho.sa)addDayToWk(dStr,ho.sa,Boolean(ho.pdp))});
+  const s4Series=ueps.map((u,i)=>({name:u,color:UEP_COL[u]||XL_PAL[i%XL_PAL.length],vals:wkCats.map(w=>wkTotals[w][i]||0)}));
   return`${(S.pdp?`<div class="pdp-ban"><span>⏸️ <b>PDP</b> — ${lang==="ar"?"لا يوجد إنتاج في هذا اليوم":"Pas de production ce jour"} (${esc(S.date)})</span><button type="button" class="bsm" data-unpdp="1">${lang==="ar"?"إلغاء PDP":"Annuler PDP"}</button></div>`:"")}<div class="k"><div><span>${T("k_conf")}</span><b class="${cls(rt(a))}">${pc(rt(a))}</b></div><div><span>${T("k_real")}</span><b>${a[0]+a[1]} / ${n}</b></div><div><span>${T("k_ec")}</span><b>${a[1]}</b></div><div><span>${T("k_resp")}</span><b class="${cls(rt(b))}">${pc(rt(b))}</b></div><div><span>${T("k_er")}</span><b>${b[1]}</b></div><div><span>${T("k_op")}</span><b>${op}</b></div></div>
 <button type="button" class="ch-all" onclick="dlAllCharts()">📸 ${lang==="ar"?"تحميل صور جميع المبيانات (PNG)":"Télécharger tous les graphiques (PNG)"}</button>
 <h3>${esc(t1)}</h3><div class="card">${defTable}${svgStackedLine(ueps,s1Series,t1)}</div>
