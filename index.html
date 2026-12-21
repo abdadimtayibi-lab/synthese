@@ -108,7 +108,7 @@ nav button{transition:color .15s ease}nav button.on{color:var(--ac);border-top:3
 <div id="fbm" class="md" role="dialog" aria-modal="true"><div class="mdb" style="max-height:88vh;overflow-y:auto">
   <h4>☁️ Cloud Online (Supabase / Firebase)</h4>
   <div class="m">Nom d'utilisateur / Opérateur (pour le journal d'audit) :</div>
-  <input id="opi" type="text" placeholder="Ex: Abdeladim / Chef Équipe C">
+  <input id="opi" type="text" placeholder="Ex: Abdeladim / Chef Équipe N">
   <div class="seg" style="margin:8px 0">
     <button type="button" id="cp_sb" class="on">⚡ Supabase (Recommandé)</button>
     <button type="button" id="cp_fb">🔥 Firebase</button>
@@ -413,6 +413,7 @@ function switchDate(nd){
 function isoWeekInfo(ds){const d=new Date((ds||S.date)+"T12:00:00");if(isNaN(d))return{sem:K3_ARCH.sem,dayIdx:0,dates:[]};const day=(d.getDay()+6)%7;const mon=new Date(d);mon.setDate(d.getDate()-day);const dates=[];for(let i=0;i<7;i++){const x=new Date(mon);x.setDate(mon.getDate()+i);dates.push(x.toISOString().slice(0,10))}const thu=new Date(d);thu.setDate(d.getDate()+3-day);const yStart=new Date(thu.getFullYear(),0,1);const wn=Math.ceil((((thu-yStart)/86400000)+1)/7);return{sem:"S"+String(wn).padStart(2,"0"),dayIdx:day,dates}}
 const toast=m=>{const e=document.createElement("div");e.className="t";e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)};
 const shLbls=()=>mod==="f2"?["A","B","C"]:["A","B","N"];
+const shDisp=sh=>(mod==="f2"&&sh==="C")?"N":sh;
 const SC={A:"J",B:"K",C:"L",N:"L"},RC={A:"E",B:"F",C:"G",N:"G"},cols=()=>S.shift==="Tous"?["J","K","L"]:[SC[S.shift]||"K"];
 const activeShifts=()=>S.shift==="Tous"?shLbls():[S.shift];
 function getShFields(kind,r,sh){
@@ -856,7 +857,7 @@ function k3Dash(a,b,n,op,er){
   const topWeek=techs.map((t,j)=>({t,v:weekTechTot[j]})).sort((x,y)=>y.v-x.v);
   const topWeekHtml=topWeek.filter(x=>x.v>0).slice(0,8).map((x,i)=>`<div class="m"><b>#${i+1}</b> · ${esc(x.t)} — <b style="color:var(--ko)">${x.v}</b></div>`).join("")||T("none");
 
-  const eq=S.shift==="Tous"?(mod==="f2"?"A/B/C":"A/B/N"):S.shift;
+  const eq=S.shift==="Tous"?"A/B/N":shDisp(S.shift);
   const mTag=mod==="f2"?"K3":"P21";
   const t1=(lang==="ar"?`المتابعة الأسبوعية للعيوب PDS (${mTag})`:`Suivi hebdomadaire des défauts PDS (${mTag})`)+" "+S.date+" EQ: "+eq;
   const t2=(lang==="ar"?"أبرز عيوب اليوم":"TOP DÉFAUTS DU JOUR")+" "+S.date+" (EQ: "+eq+")";
@@ -886,8 +887,8 @@ function k3Dash(a,b,n,op,er){
 <h3>${esc(t4)}</h3><div class="card">${svgStackedLine(wkCats,s4Series,t4)}</div>
 <h3>${esc(t5)}</h3><div class="card">${topWeekHtml}${svgPareto(topWeek.map(x=>({lbl:x.t,v:x.v})),t5)}</div>
 <h3>${T("h_resp")}</h3><div class="card">${mat(DATA.uep,DATA.crit,(u,c)=>rt(agr(r=>r.u===u&&r.c===c)),c=>rt(agr(r=>r.c===c)))}</div>
-<h3>${T("h_er")}</h3><div class="card">${er.map(x=>`<div class="m"><b>${esc(x.r.u)}</b> · ${esc(x.r.c)} (${esc(x.sh)}) — ${esc(getShFields("sr",x.r.r,x.sh).H)}</div>`).join("")||T("none")}</div>
-<h3>${lang==="ar"?"خطة العمل (Plan d'action)":"PLAN D'ACTION"} · ${esc(S.date)} (EQ: ${esc(eq)})</h3><div class="card">${(()=>{const paSa=[],pK=mod==="f2"?"O":"N",pilK=mod==="f2"?"P":"O",delK=mod==="f2"?"Q":"P",stK=mod==="f2"?"R":"Q";DATA.sa.forEach(it=>{const o=S.sa[it.r];if(!o)return;activeShifts().forEach(sh=>{if(o[SC[sh]]==="NOK"){const f=getShFields("sa",it.r,sh);if((f[pK]||"").trim())paSa.push({u:it.u,eq:sh,ctrl:it.g,act:f[pK]||"",pil:f[pilK]||"",del:f[delK]||"",st:f[stK]||"À faire"})}})});return svgPlanAction(paSa,[],eq,S.date,`PLAN D'ACTION (${mTag}) · `+S.date+" (EQ: "+eq+")")})()}</div>`;
+<h3>${T("h_er")}</h3><div class="card">${er.map(x=>`<div class="m"><b>${esc(x.r.u)}</b> · ${esc(x.r.c)} (${esc(shDisp(x.sh))}) — ${esc(getShFields("sr",x.r.r,x.sh).H)}</div>`).join("")||T("none")}</div>
+<h3>${lang==="ar"?"خطة العمل (Plan d'action)":"PLAN D'ACTION"} · ${esc(S.date)} (EQ: ${esc(eq)})</h3><div class="card">${(()=>{const paSa=[],pK=mod==="f2"?"O":"N",pilK=mod==="f2"?"P":"O",delK=mod==="f2"?"Q":"P",stK=mod==="f2"?"R":"Q";DATA.sa.forEach(it=>{const o=S.sa[it.r];if(!o)return;activeShifts().forEach(sh=>{if(o[SC[sh]]==="NOK"){const f=getShFields("sa",it.r,sh);if((f[pK]||"").trim())paSa.push({u:it.u,eq:shDisp(sh),ctrl:it.g,act:f[pK]||"",pil:f[pilK]||"",del:f[delK]||"",st:f[stK]||"À faire"})}})});return svgPlanAction(paSa,[],eq,S.date,`PLAN D'ACTION (${mTag}) · `+S.date+" (EQ: "+eq+")")})()}</div>`;
 }
 function dash(){const a=agg(()=>1),b=agr(()=>1),n=DATA.sa.filter(r=>r.g).length*cols().length;
 const sK=mod==="f2"?"R":"Q",pK=mod==="f2"?"O":"N";
@@ -897,23 +898,23 @@ DATA.re.forEach(r=>{const o=S.sr[r.r];if(!o)return;activeShifts().forEach(sh=>{i
 if(S.pdp){return k3Dash([0,0],[0,0],0,0,[]);}return k3Dash(a,b,n,op,er);
 return`<div class="k"><div><span>${T("k_conf")}</span><b class="${cls(rt(a))}">${pc(rt(a))}</b></div><div><span>${T("k_real")}</span><b>${a[0]+a[1]} / ${n}</b></div><div><span>${T("k_ec")}</span><b>${a[1]}</b></div><div><span>${T("k_resp")}</span><b class="${cls(rt(b))}">${pc(rt(b))}</b></div><div><span>${T("k_er")}</span><b>${b[1]}</b></div><div><span>${T("k_op")}</span><b>${op}</b></div></div>
 <h3>${T("h_conf")} — P21</h3><div class="card">${mat(DATA.uep,DATA.tech,(u,c)=>rt(agg(r=>r.u===u&&r.t===c)),c=>rt(agg(r=>r.t===c)))}</div>
-<h3>${T("h_ec")}</h3><div class="card">${ec.slice(0,15).map(x=>`<div class="m"><b>${esc(x.r.u)}</b> · ${esc(x.r.t)} (${esc(x.sh)}) · ${esc(x.r.g)} — ${esc(x.f[pK])}</div>`).join("")||T("none")}${ec.length>15?`<div class="m">+ ${ec.length-15} ${T("more")}</div>`:""}</div>
+<h3>${T("h_ec")}</h3><div class="card">${ec.slice(0,15).map(x=>`<div class="m"><b>${esc(x.r.u)}</b> · ${esc(x.r.t)} (${esc(shDisp(x.sh))}) · ${esc(x.r.g)} — ${esc(x.f[pK])}</div>`).join("")||T("none")}${ec.length>15?`<div class="m">+ ${ec.length-15} ${T("more")}</div>`:""}</div>
 <h3>${T("h_resp")}</h3><div class="card">${mat(DATA.uep,DATA.crit,(u,c)=>rt(agr(r=>r.u===u&&r.c===c)),c=>rt(agr(r=>r.c===c)))}</div>
-<h3>${T("h_er")}</h3><div class="card">${er.map(x=>`<div class="m"><b>${esc(x.r.u)}</b> · ${esc(x.r.c)} (${esc(x.sh)}) — ${esc(x.f.H)}</div>`).join("")||T("none")}</div>`}
+<h3>${T("h_er")}</h3><div class="card">${er.map(x=>`<div class="m"><b>${esc(x.r.u)}</b> · ${esc(x.r.c)} (${esc(shDisp(x.sh))}) — ${esc(x.f.H)}</div>`).join("")||T("none")}</div>`}
 const stOpt=["","À faire","En cours","Clôturé"];
 function fields(kind,r,o,mesure,cm,sh){const isK3sa=kind==="sa"&&mod==="f2";const k=kind==="sa"?(isK3sa?{nb:"M",v:"N",p:"O",i:"P",d:"Q",s:"R"}:{v:"M",p:"N",i:"O",d:"P",s:"Q"}):{p:"H",i:"I",d:"J",s:"K"};
 const inp=(c,t,ph)=>`<input type="${t}" data-k="${kind}" data-r="${r}" data-sh="${esc(sh)}" data-c="${c}" placeholder="${ph}" value="${esc(o[c])}">`;
 const stLbl=T("st");
-const shHdr=S.shift==="Tous"?`<div class="w m" style="margin:0;font-weight:700">Équipe ${esc(sh)}</div>`:"";
+const shHdr=S.shift==="Tous"?`<div class="w m" style="margin:0;font-weight:700">Équipe ${esc(shDisp(sh))}</div>`:"";
 return`<div class="f">${shHdr}${k.nb?`<div class="w">${inp(k.nb,"number",lang==="ar"?"عدد العيوب":"Nb défauts")}</div>`:""}${k.v&&mesure==="Oui"?`<div class="w">${inp(k.v,"text",T("val"))}</div>`:""}<div class="w"><textarea rows="2" data-k="${kind}" data-r="${r}" data-sh="${esc(sh)}" data-c="${k.p}" placeholder="${T("plan")}">${esc(o[k.p])}</textarea></div>${inp(k.i,"text",T("pil"))}${inp(k.d,"date","")}<select class="w" data-k="${kind}" data-r="${r}" data-sh="${esc(sh)}" data-c="${k.s}">${stOpt.map((x,i)=>`<option value="${x}" ${o[k.s]===x?"selected":""}>${stLbl[i]}</option>`).join("")}</select></div>`}
 const ti=t=>{const i=DATA.tech.indexOf(t);return i<0?99:i};
 const head=t=>{const a=rt(agg(r=>r.u===uep&&r.t===t)),n=DATA.sa.filter(r=>r.u===uep&&r.t===t).length;return`<div class="gh"><b>${esc(t||"Autres")}</b><span>${n} ${T("ctrl")}</span><i class="${cls(a)}">${pc(a)}</i></div>`};
 function list(kind){const isS=kind==="sa",src=isS?DATA.sa:DATA.re,cs=isS?["J","K","L"]:["E","F","G"],lb=shLbls();
 const rows=src.filter(r=>r.u===uep&&(!q||(r.g||r.d||"").toLowerCase().includes(q.toLowerCase())||(r.t||r.c||"").toLowerCase().includes(q.toLowerCase())));
 if(isS)rows.sort((a,b)=>ti(a.t)-ti(b.t));let pv=null;
-return`${(S.pdp?`<div class="pdp-ban"><span>⏸️ <b>PDP</b> — ${lang==="ar"?"لا يوجد إنتاج في هذا اليوم":"Pas de production ce jour"} (${esc(S.date)})</span><button type="button" class="bsm" data-unpdp="1">${lang==="ar"?"إلغاء PDP":"Annuler PDP"}</button></div>`:"")}<div class="chips">${DATA.uep.map(u=>`<button class="chip ${u===uep?"on":""}" data-u="${esc(u)}">${esc(u)}</button>`).join("")}</div><input id="q" placeholder="${T("search")}" value="${esc(q)}" style="width:100%;margin-bottom:8px"><button type="button" class="okall" data-okall="${kind}">✅ ${lang==="ar"?"تعبئة الكل بالأخضر (OK)":"Tout mettre en OK"} · ${esc(uep)} (${esc(S.shift==="Tous"?T("all"):S.shift)})</button>`+rows.map(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});const act=S.shift==="Tous"?cs:[cs[Math.max(0,lb.indexOf(S.shift))]];
+return`${(S.pdp?`<div class="pdp-ban"><span>⏸️ <b>PDP</b> — ${lang==="ar"?"لا يوجد إنتاج في هذا اليوم":"Pas de production ce jour"} (${esc(S.date)})</span><button type="button" class="bsm" data-unpdp="1">${lang==="ar"?"إلغاء PDP":"Annuler PDP"}</button></div>`:"")}<div class="chips">${DATA.uep.map(u=>`<button class="chip ${u===uep?"on":""}" data-u="${esc(u)}">${esc(u)}</button>`).join("")}</div><input id="q" placeholder="${T("search")}" value="${esc(q)}" style="width:100%;margin-bottom:8px"><button type="button" class="okall" data-okall="${kind}">✅ ${lang==="ar"?"تعبئة الكل بالأخضر (OK)":"Tout mettre en OK"} · ${esc(uep)} (${esc(S.shift==="Tous"?T("all"):shDisp(S.shift))})</button>`+rows.map(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});const act=S.shift==="Tous"?cs:[cs[Math.max(0,lb.indexOf(S.shift))]];
 const koSh=lb.filter((sh,idx)=>act.includes(cs[idx])&&o[cs[idx]]==="NOK");
-const hd=isS&&r.t!==pv?(pv=r.t,head(r.t)):"";return hd+`<div class="card it"><h4>${esc(isS?r.g:r.c)}</h4><div class="m">${isS?`${esc(r.t)} · ${esc(r.d)} ${r.c?"· ⚠ "+esc(r.c):""} · ${esc(r.o)}${r.s?" · Spec: "+esc(r.s):""}`:esc(r.d)}</div><div class="bt">${cs.map((c,i)=>`<span>${lb[i]}</span><button class="v ${o[c]||""} ${act.includes(c)?"":"dim"}" data-k="${kind}" data-r="${r.r}" data-c="${c}">${o[c]||"—"}</button>`).join("")}</div>${koSh.map(sh=>fields(kind,r.r,getShFields(kind,r.r,sh),r.m,r,sh)).join("")}</div>`}).join("")||`<div class='card'>${T("nores")}</div>`}
+const hd=isS&&r.t!==pv?(pv=r.t,head(r.t)):"";return hd+`<div class="card it"><h4>${esc(isS?r.g:r.c)}</h4><div class="m">${isS?`${esc(r.t)} · ${esc(r.d)} ${r.c?"· ⚠ "+esc(r.c):""} · ${esc(r.o)}${r.s?" · Spec: "+esc(r.s):""}`:esc(r.d)}</div><div class="bt">${cs.map((c,i)=>`<span>${shDisp(lb[i])}</span><button class="v ${o[c]||""} ${act.includes(c)?"":"dim"}" data-k="${kind}" data-r="${r.r}" data-c="${c}">${o[c]||"—"}</button>`).join("")}</div>${koSh.map(sh=>fields(kind,r.r,getShFields(kind,r.r,sh),r.m,r,sh)).join("")}</div>`}).join("")||`<div class='card'>${T("nores")}</div>`}
 async function syncNow(){
   if(!isOnlineCfg()){toast(lang==="ar"?"يرجى إعداد السحابة (Supabase أو Firebase) أولاً ☁️":"Configurez d'abord le Cloud ☁️");$("cfg").click();return}
   setSy("load");
@@ -974,7 +975,8 @@ async function importXlsx(file){
     const fileDate=serToDate(s1["E2"])||S.date;
     const k4=(s1["K4"]||"").trim();
     const isOld=k4==="B";
-    const fileEq=!isOld?((s1["K5"]||s1["G2"]||"C").trim()||"C"):(S.shift==="Tous"?"C":S.shift);
+    const _rawEq=(s1["K5"]||s1["G2"]||"C").trim()||"C";
+    const fileEq=!isOld?((mod==="f2"&&_rawEq==="N")?"C":_rawEq):(S.shift==="Tous"?"C":S.shift);
     // Switch/prepare target date
     if(fileDate!==S.date){
       save();S.date=fileDate;$("dt").value=fileDate;
@@ -1001,7 +1003,8 @@ async function importXlsx(file){
           if(res){S.sa[tr][col]=res;if(!S.sa[tr].bySh)S.sa[tr].bySh={};if(!S.sa[tr].bySh[sh])S.sa[tr].bySh[sh]={};S.sa[tr].bySh[sh].M=res==="NOK"?1:""}
         });
       }else{
-        const eq=(s1["K"+r]||fileEq).trim();
+        const _rEq=(s1["K"+r]||fileEq).trim();
+        const eq=(mod==="f2"&&_rEq==="N")?"C":_rEq;
         const col=SC[eq]||"L",res=(s1["L"+r]||"").trim();
         S.sa[tr][col]=res;
         if(!S.sa[tr].bySh)S.sa[tr].bySh={};
@@ -1036,13 +1039,13 @@ async function exportAllTeamsXlsx(){
   try{
     const z=await JSZip.loadAsync(b64ToBytes(F2_XLSX_B64));
     let a=await z.file("xl/worksheets/sheet1.xml").async("string"),b=await z.file("xl/worksheets/sheet2.xml").async("string"),d=await z.file("xl/worksheets/sheet3.xml").async("string"),pXml=await z.file("xl/worksheets/sheet4.xml").async("string");
-    a=setC(a,"E2",ser(S.date));a=setC(a,"G2","A+B+C");
+    a=setC(a,"E2",ser(S.date));a=setC(a,"G2","A+B+N");
     const acts=[];
     DATA.sa.forEach(item=>{
       const r=item.r,o=S.sa[r]||{};
       const nokSh=["A","B","C"].filter(sh=>o[SC[sh]]==="NOK");
       const shMain=nokSh[0]||"C",f=(o.bySh&&o.bySh[shMain])||{};
-      a=setC(a,"K"+r,nokSh.join("/")||"A+B+C");
+      a=setC(a,"K"+r,nokSh.map(shDisp).join("/")||"A+B+N");
       a=setC(a,"L"+r,nokSh.length?"NOK":(o.J||o.K||o.L||""));
       const totM=nokSh.reduce((s,sh)=>{const sf=(o.bySh&&o.bySh[sh])||{};return s+(Number(sf.M)>0?Number(sf.M):1)},0);
       a=setC(a,"M"+r,nokSh.length?totM:"");
@@ -1051,10 +1054,10 @@ async function exportAllTeamsXlsx(){
       a=setC(a,"P"+r,f.P||"");
       a=setC(a,"Q"+r,nokSh.length?ser(f.Q||""):"");
       a=setC(a,"R"+r,nokSh.length?(f.R||""):"");
-      nokSh.forEach(sh=>{const sf=(o.bySh&&o.bySh[sh])||{};if((sf.O||"").trim())acts.push({u:item.u,eq:sh,g:item.g,act:sf.O||"",pil:sf.P||"",del:ser(sf.Q||""),st:sf.R||"À faire"})});
+      nokSh.forEach(sh=>{const sf=(o.bySh&&o.bySh[sh])||{};if((sf.O||"").trim())acts.push({u:item.u,eq:shDisp(sh),g:item.g,act:sf.O||"",pil:sf.P||"",del:ser(sf.Q||""),st:sf.R||"À faire"})});
     });
     const setFV=(x,ref,v,num)=>{const re=new RegExp('<c r="'+ref+'"([^>]*?)><f>([\s\S]*?)<\/f>(?:<v\s*\/>|<v(?:\s[^>/]*)?>[\s\S]*?<\/v>)?<\/c>');const m=x.match(re);if(!m)return x;let attr=m[1].replace(/\s*t="[^"]*"/g,"");if(!num&&v!=="")attr+=' t="str"';return x.replace(re,()=>`<c r="${ref}"${attr}><f>${m[2]}</f>${v===""||v==null?'<v/>':`<v>${esc(v)}</v>`}</c>`)};
-    pXml=setC(pXml,"C3",ser(S.date));pXml=setC(pXml,"H3","A+B+C");
+    pXml=setC(pXml,"C3",ser(S.date));pXml=setC(pXml,"H3","A+B+N");
     for(let idx=0;idx<25;idx++){
       const row=5+idx,it=acts[idx];
       pXml=setFV(pXml,"B"+row,it?idx+1:"",!!it);pXml=setFV(pXml,"C"+row,it?it.u:"",false);pXml=setFV(pXml,"D"+row,it?it.eq:"",false);pXml=setFV(pXml,"E"+row,it?it.g:"",false);pXml=setFV(pXml,"F"+row,it?it.act:"",false);pXml=setFV(pXml,"G"+row,it?it.pil:"",false);pXml=setFV(pXml,"H"+row,it&&it.del!==""?it.del:"",!!(it&&it.del!==""));pXml=setFV(pXml,"I"+row,it?it.st:"",false);
@@ -1062,7 +1065,7 @@ async function exportAllTeamsXlsx(){
     const srActs=[];
     DATA.re.forEach(item=>{
       const r=item.r,o=S.sr[r]||{};
-      ["E","F","G"].forEach((rc,i)=>{const sh=["A","B","C"][i];b=setC(b,rc+r,o[rc]||"");if(o[rc]==="NOK"){const sf=(o.bySh&&o.bySh[sh])||{};srActs.push({u:item.u,eq:sh,c:item.c,act:sf.H||"",pil:sf.I||"",del:ser(sf.J||""),st:sf.K||"À faire"})}});
+      ["E","F","G"].forEach((rc,i)=>{const sh=["A","B","C"][i];b=setC(b,rc+r,o[rc]||"");if(o[rc]==="NOK"){const sf=(o.bySh&&o.bySh[sh])||{};srActs.push({u:item.u,eq:shDisp(sh),c:item.c,act:sf.H||"",pil:sf.I||"",del:ser(sf.J||""),st:sf.K||"À faire"})}});
     });
     for(let idx=0;idx<30;idx++){
       const row=34+idx,it=srActs[idx];
@@ -1071,13 +1074,13 @@ async function exportAllTeamsXlsx(){
     z.file("xl/worksheets/sheet1.xml",a);z.file("xl/worksheets/sheet2.xml",b);z.file("xl/worksheets/sheet3.xml",d);z.file("xl/worksheets/sheet4.xml",pXml);
     let w=await z.file("xl/workbook.xml").async("string");w=w.replace("<calcPr ",'<calcPr fullCalcOnLoad="1" ');z.file("xl/workbook.xml",w);
     const blob=await z.generateAsync({type:"blob",compression:"DEFLATE",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),p=S.date.split("-"),l=document.createElement("a");
-    l.href=URL.createObjectURL(blob);l.download=`Synthese_Complete_K3_ABC_${p[2]}-${p[1]}-${p[0].slice(2)}.xlsx`;l.click();toast(T("ex_ok"));
+    l.href=URL.createObjectURL(blob);l.download=`Synthese_Complete_K3_ABN_${p[2]}-${p[1]}-${p[0].slice(2)}.xlsx`;l.click();toast(T("ex_ok"));
   }catch(e){toast("Export erreur : "+e.message)}
 }
 const xi=()=>{const m=mod==="f2"?"K3":"P21",isAr=lang==="ar";return`
 <div class="card"><b>${T("ex_title")} — ${m}</b><div class="m">${T("ex_desc").replace("{m}",m)}</div>
   <button class="bp" id="ex">${T("ex_btn").replace("{m}",m)}</button>
-  ${mod==="f2"?`<button class="bsm" id="ex_all" style="width:100%;margin-top:8px;padding:10px">📥 ${isAr?"تصدير التقرير الشامل للفرق (A + B + C)":"Export complet 3 équipes Excel (A + B + C)"}</button>`:""}
+  ${mod==="f2"?`<button class="bsm" id="ex_all" style="width:100%;margin-top:8px;padding:10px">📥 ${isAr?"تصدير التقرير الشامل للفرق (A + B + N)":"Export complet 3 équipes Excel (A + B + N)"}</button>`:""}
 </div>
 <div class="card"><b>📂 ${isAr?"ربط واستيراد ملف Excel (.xlsx) مباشرة":"Importer directement un fichier Excel (.xlsx)"}</b><div class="m">${isAr?"اختر أي ملف Excel لنقل مدخلاته وتحديث المبيانات والسحابة تلقائياً.":"Sélectionnez un fichier .xlsx pour importer ses saisies et mettre à jour le Cloud."}</div>
   <input type="file" id="imp_file" accept=".xlsx" style="display:none">
@@ -1112,7 +1115,7 @@ function applyLangUI(){
   $("ht").textContent=ht;document.title=ht;
   const navLbls=T("nav");
   document.querySelectorAll("nav button span").forEach((sp,i)=>{if(navLbls[i])sp.textContent=navLbls[i]});
-  const thirdOpt=$("sh").children[2];if(thirdOpt){const v3=mod==="f2"?"C":"N";thirdOpt.value=v3;thirdOpt.textContent=v3}
+  const thirdOpt=$("sh").children[2];if(thirdOpt){const v3=mod==="f2"?"C":"N";thirdOpt.value=v3;thirdOpt.textContent="N"}
   const allOpt=$("sh").querySelector('option[value="Tous"]')||$("sh").lastElementChild;
   if(allOpt){allOpt.value="Tous";allOpt.textContent=T("all")}
   $("fbc").textContent=T("cancel");$("fbs").textContent=T("confirm");
@@ -1159,14 +1162,14 @@ $("setb").onclick=()=>setView(view==="p"?prevView:"p");
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>setView(b.dataset.v));
 $("m").addEventListener("click",e=>{const t=e.target.closest("[data-u],[data-okall],[data-unpdp],.v");if(!t)return;if(t.dataset.unpdp){S.pdp=false;save();render();return}if(t.dataset.u){uep=t.dataset.u;render();return}const clrSh=(kind,r,col)=>{const sh=kind==="sa"?({J:"A",K:"B",L:"C"}[col]||S.shift):({E:"A",F:"B",G:"C"}[col]||S.shift);const ks=kind==="sa"?["M","N","O","Q","R"]:["H","J","K"];ks.forEach(x=>setShField(kind,r,sh,x,""))};
 if(t.dataset.okall){const kind=t.dataset.okall,isS=kind==="sa",src=isS?DATA.sa:DATA.re,cs=isS?["J","K","L"]:["E","F","G"],lb=shLbls(),act=S.shift==="Tous"?cs:[cs[Math.max(0,lb.indexOf(S.shift))]];const rows=src.filter(r=>r.u===uep&&(!q||(r.g||r.d||"").toLowerCase().includes(q.toLowerCase())||(r.t||r.c||"").toLowerCase().includes(q.toLowerCase())));const hasFilled=rows.some(r=>act.some(c=>(S[kind][r.r]||{})[c]));const runOkAll=()=>{rows.forEach(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});act.forEach(c=>{o[c]="OK";clrSh(kind,r.r,c)});push(kind,r.r)});save();toast(lang==="ar"?"تمت تعبئة الكل بالأخضر ✔":"Tout passé en OK ✔");render()};runOkAll();return}
-const{k,r,c}=t.dataset,lb=shLbls(),cs=k==="sa"?["J","K","L"]:["E","F","G"],o=S[k][r]||(S[k][r]={}),seq=k==="sa"?["","OK","NOK"]:["","OK","NOK","NA"];const curV=o[c]||"";const doStep=()=>{o[c]=seq[(seq.indexOf(curV)+1)%seq.length];if(o[c]!=="NOK")clrSh(k,r,c);const it=(k==="sa"?DATA.sa:DATA.re).find(x=>x.r==r);logAudit({sh:lb[cs.indexOf(c)]||S.shift,lbl:(it?it.u+" · "+(it.g||it.c):"#"+r),val:o[c]||"—"});save();push(k,r);render()};doStep()});
+const{k,r,c}=t.dataset,lb=shLbls(),cs=k==="sa"?["J","K","L"]:["E","F","G"],o=S[k][r]||(S[k][r]={}),seq=k==="sa"?["","OK","NOK"]:["","OK","NOK","NA"];const curV=o[c]||"";const doStep=()=>{o[c]=seq[(seq.indexOf(curV)+1)%seq.length];if(o[c]!=="NOK")clrSh(k,r,c);const it=(k==="sa"?DATA.sa:DATA.re).find(x=>x.r==r);logAudit({sh:shDisp(lb[cs.indexOf(c)]||S.shift),lbl:(it?it.u+" · "+(it.g||it.c):"#"+r),val:o[c]||"—"});save();push(k,r);render()};doStep()});
 $("m").addEventListener("input",e=>{const t=e.target;if(t.id==="q"){q=t.value;const p=t.selectionStart;render();const n=$("q");n.focus();n.setSelectionRange(p,p);return}if(!t.dataset.c)return;const sh=t.dataset.sh||(S.shift==="Tous"?shLbls()[0]:S.shift);setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);try{localStorage.setItem(MODS[mod].key,JSON.stringify(STATES[mod]))}catch(ex){}clearTimeout(t._t);t._t=setTimeout(()=>{save();push(t.dataset.k,t.dataset.r)},700)});
 $("m").addEventListener("focusout",()=>{setTimeout(()=>{if(window._needRender&&!isEd()){window._needRender=false;render()}},180)});
 $("m").addEventListener("change",e=>{const t=e.target;if(t.tagName==="SELECT"&&t.dataset.c){const sh=t.dataset.sh||(S.shift==="Tous"?shLbls()[0]:S.shift);setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);save();push(t.dataset.k,t.dataset.r);if(view==="d")render()}});
 applyLangUI();document.querySelectorAll(".swb").forEach(b=>b.classList.toggle("on",b.dataset.mod===mod));
 $("dt").value=S.date;$("sh").value=S.shift;$("dt").onchange=()=>switchDate($("dt").value);$("sh").onchange=()=>{S.shift=$("sh").value;save();render()};
 const paintPdp=()=>{const b=$("pdp_b");if(!b)return;const on=Boolean(S.pdp);b.classList.toggle("on",on);b.textContent=on?"⏸️ PDP":"PDP";};
-$("pdp_b").onclick=()=>{S.pdp=!S.pdp;logAudit({sh:S.shift,lbl:"PDP · "+S.date,val:S.pdp?"PDP (Sans prod.)":"Production"});save();toast(S.pdp?(lang==="ar"?"تم تفعيل PDP: لا يوجد إنتاج في هذا اليوم":"PDP activé : Pas de production ce jour"):(lang==="ar"?"تم إلغاء PDP: يوم عمل عادي":"PDP désactivé : jour de production"));render()};
+$("pdp_b").onclick=()=>{S.pdp=!S.pdp;logAudit({sh:S.shift==="Tous"?"A/B/N":shDisp(S.shift),lbl:"PDP · "+S.date,val:S.pdp?"PDP (Sans prod.)":"Production"});save();toast(S.pdp?(lang==="ar"?"تم تفعيل PDP: لا يوجد إنتاج في هذا اليوم":"PDP activé : Pas de production ce jour"):(lang==="ar"?"تم إلغاء PDP: يوم عمل عادي":"PDP désactivé : jour de production"));render()};
 const setCloudTab=(t)=>{
   $("cp_sb").classList.toggle("on",t==="sb");$("cp_fb").classList.toggle("on",t==="fb");
   $("box_sb").style.display=t==="sb"?"block":"none";$("box_fb").style.display=t==="fb"?"block":"none";
@@ -1209,12 +1212,13 @@ const z=await JSZip.loadAsync(buf);
 let a=await z.file("xl/worksheets/sheet1.xml").async("string"),b=await z.file("xl/worksheets/sheet2.xml").async("string"),d=await z.file("xl/worksheets/sheet3.xml").async("string");
 if(mod==="f2"){
   const eq=S.shift==="Tous"?"B":S.shift,eqCol=SC[eq]||"K";
-  a=setC(a,"E2",ser(S.date));a=setC(a,"G2",eq);
+  const eqLbl=shDisp(eq);
+  a=setC(a,"E2",ser(S.date));a=setC(a,"G2",eqLbl);
   DATA.sa.forEach(item=>{
     const r=item.r,o=S.sa[r]||{};
     const res=o[eqCol]||"";
     const f=(o.bySh&&o.bySh[eq])||(o.bySh?{}:o);
-    a=setC(a,"K"+r,eq);a=setC(a,"L"+r,res);
+    a=setC(a,"K"+r,eqLbl);a=setC(a,"L"+r,res);
     const isNok=res==="NOK";
     const nb=isNok?(f.M!==""&&f.M!=null?Number(f.M)||f.M:1):"";
     a=setC(a,"M"+r,nb);
@@ -1234,12 +1238,12 @@ if(mod==="f2"){
     return x.replace(re,()=>`<c r="${ref}"${attr}><f>${m[2]}</f>${vv}</c>`);
   };
   pXml=setC(pXml,"C3",ser(S.date));
-  pXml=pXml.includes('<c r="H3"')&&/<c r="H3"[^>]*><f>/.test(pXml)?setFV(pXml,"H3",eq,false):setC(pXml,"H3",eq);
+  pXml=pXml.includes('<c r="H3"')&&/<c r="H3"[^>]*><f>/.test(pXml)?setFV(pXml,"H3",eqLbl,false):setC(pXml,"H3",eqLbl);
   const saActs=[];
   DATA.sa.forEach(item=>{
     const o=S.sa[item.r];if(!o)return;
     const f=(o.bySh&&o.bySh[eq])||(o.bySh?{}:o);
-    if(o[eqCol]==="NOK"&&(f.O||"").trim())saActs.push({u:item.u,eq,g:item.g,act:f.O||"",pil:f.P||"",del:ser(f.Q||""),st:f.R||"À faire"});
+    if(o[eqCol]==="NOK"&&(f.O||"").trim())saActs.push({u:item.u,eq:eqLbl,g:item.g,act:f.O||"",pil:f.P||"",del:ser(f.Q||""),st:f.R||"À faire"});
   });
   for(let idx=0;idx<25;idx++){
     const row=5+idx,it=saActs[idx];
@@ -1258,7 +1262,7 @@ if(mod==="f2"){
     const rCol={J:"E",K:"F",L:"G"}[eqCol]||"F";
     if(o[rCol]==="NOK"){
       const f=(o.bySh&&o.bySh[eq])||(o.bySh?{}:o);
-      srActs.push({u:item.u,eq,c:item.c,act:f.H||"",pil:f.I||"",del:ser(f.J||""),st:f.K||"À faire"});
+      srActs.push({u:item.u,eq:eqLbl,c:item.c,act:f.H||"",pil:f.I||"",del:ser(f.J||""),st:f.K||"À faire"});
     }
   });
   for(let idx=0;idx<30;idx++){
