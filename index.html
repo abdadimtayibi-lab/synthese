@@ -95,6 +95,14 @@ nav{background:rgba(255,255,255,.92);backdrop-filter:blur(12px);-webkit-backdrop
 nav button{transition:color .15s ease}nav button.on{color:var(--ac);border-top:3px solid var(--ac)}
 .ch-all{background:var(--gr);box-shadow:var(--sh)}
 .chip{border-radius:999px;font-size:12px;padding:6px 13px}
+
+.syi{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:999px;font-size:13px;line-height:1;flex-shrink:0;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);box-sizing:border-box;cursor:default}
+.syi.ok{border-color:rgba(34,197,94,.55);background:rgba(34,197,94,.18)}
+.syi.wait{border-color:rgba(250,204,21,.55);background:rgba(250,204,21,.18)}
+.syi.off{border-color:rgba(248,113,113,.6);background:rgba(248,113,113,.2)}
+#inst_b{display:none;align-items:center;justify-content:center;width:34px;height:34px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.32);border-radius:999px;padding:0;cursor:pointer;flex-shrink:0}
+#inst_b:active{transform:scale(.96)}
+.htop-act{display:flex;align-items:center;gap:6px;flex-shrink:0}
 </style></head><body>
 <div id="rsm" class="md" role="dialog" aria-modal="true"><div class="mdb"><h4 id="rsmt">⚠️ Réinitialiser</h4><div class="m" id="rsmb">Effacer les modifications locales de cette synthèse et restaurer les données par défaut ?</div><div class="mdr"><button type="button" class="mdc" id="rsc">Annuler</button><button type="button" class="mds" style="background:var(--ko)" id="rso">Confirmer</button></div></div></div>
 <div id="fbm" class="md" role="dialog" aria-modal="true"><div class="mdb" style="max-height:88vh;overflow-y:auto">
@@ -127,8 +135,14 @@ nav button{transition:color .15s ease}nav button.on{color:var(--ac);border-top:3
   </div>
   <div id="imgmb" style="display:grid;gap:10px"></div>
 </div></div>
+<div id="instm" class="md" role="dialog" aria-modal="true"><div class="mdb" style="max-width:420px;width:92vw">
+  <h4 id="instmt">📲 Installer l'application</h4>
+  <div class="m" id="instmb" style="line-height:1.6"></div>
+  <div class="mdr"><button type="button" class="mds" id="instc">OK</button></div>
+</div></div>
 
-<header><div class="htop"><h1 id="ht">SYNTHÈSE CONFORMITÉ FERRAGE — F2</h1><button id="setb" type="button" aria-label="Paramètres">⚙️</button></div><div class="sw" role="tablist" aria-label="Choisir la synthèse"><button type="button" class="swb on" data-mod="f2">🏭 K3</button><button type="button" class="swb" data-mod="p21">🚗 P21</button></div><div class="r"><input id="dt" type="date"><select id="sh"><option>A</option><option>B</option><option>N</option><option>Tous</option></select><button id="pdp_b" type="button" class="pdpb">PDP</button><span id="sy" style="flex:1;text-align:right;font-size:12px"></span><button id="th" type="button" aria-label="Mode jour / nuit"></button><button id="cfg" aria-label="Cloud">☁️</button></div></header>
+
+<header><div class="htop"><h1 id="ht">SYNTHÈSE CONFORMITÉ FERRAGE — F2</h1><div class="htop-act"><button id="inst_b" type="button" aria-label="Installer" title="Installer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button><button id="setb" type="button" aria-label="Paramètres">⚙️</button></div></div><div class="sw" role="tablist" aria-label="Choisir la synthèse"><button type="button" class="swb on" data-mod="f2">🏭 K3</button><button type="button" class="swb" data-mod="p21">🚗 P21</button></div><div class="r"><input id="dt" type="date"><select id="sh"><option>A</option><option>B</option><option>N</option><option>Tous</option></select><button id="pdp_b" type="button" class="pdpb">PDP</button><span id="sy" style="flex:1;display:flex;justify-content:flex-end;align-items:center"></span><button id="th" type="button" aria-label="Mode jour / nuit"></button><button id="cfg" aria-label="Cloud">☁️</button></div></header>
 <main id="m"></main>
 <nav><button data-v="d" class="on">📊<br><span>Dashboard</span></button><button data-v="s">📝<br><span>Saisie</span></button><button data-v="r">✅<br><span>Respect</span></button><button data-v="x">📤<br><span>Export</span></button></nav>
 <script>
@@ -168,7 +182,7 @@ const I18N={
     rst_t:"⚠️ Réinitialiser {m}",rst_b:"Effacer les modifications locales de cette synthèse et restaurer les données par défaut ?",
     cancel:"Annuler",confirm:"Confirmer",on:"Activé",off:"Désactivé",
     tr_done:"Traduction terminée ✔",rst_done:"Données restaurées ✔",ex_ok:"Excel téléchargé ✔",
-    fb_ok:"☁️ synchronisé",fb_off:"⚠ hors ligne"
+    fb_ok:"Synchronisé",fb_off:"Hors ligne"
   },
   ar:{
     title_f2:"ملخص مطابقة الفيرّاج — K3",title_p21:"ملخص مطابقة الفيرّاج — P21",
@@ -194,7 +208,7 @@ const I18N={
     rst_t:"⚠️ إعادة تعيين {m}",rst_b:"هل تريد مسح التعديلات المحلية لهذا القسم واستعادة البيانات الافتراضية؟",
     cancel:"إلغاء",confirm:"تأكيد",on:"مفعّل",off:"معطّل",
     tr_done:"تمت الترجمة ✔",rst_done:"تمت استعادة البيانات ✔",ex_ok:"تم تحميل ملف Excel ✔",
-    fb_ok:"☁️ متزامن",fb_off:"⚠ غير متصل"
+    fb_ok:"متزامن",fb_off:"غير متصل"
   }
 };
 let lang="fr",autoTr=true;
@@ -434,14 +448,56 @@ function push(kind,r){
     const fp=MODS[mod].fb,now=Date.now();
     if(sbUrl&&sbKey){
       const rows=activeShifts().map(sh=>({id:`${fp}_hist_${S.date}_${sh}`,data:buildShSlice(mod,S,sh,now),updated_at:new Date().toISOString()}));
-      fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(rows)}).then(()=>$("sy").textContent="⚡ "+T("fb_ok")).catch(()=>$("sy").textContent=T("fb_off"));
+      fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(rows)}).then(()=>setSy("ok")).catch(()=>setSy("off"));
     }else if(fb){
       const snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:now};
-      fetch(`${fb}/${fp}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).then(()=>$("sy").textContent=T("fb_ok")).catch(()=>$("sy").textContent=T("fb_off"));
+      fetch(`${fb}/${fp}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).then(()=>setSy("ok_fb")).catch(()=>setSy("off"));
     }
   },250);
 }
 const isEd=()=>{const ae=document.activeElement;return Boolean(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&(($("m")&&$("m").contains&&$("m").contains(ae))||($("fbm")&&$("fbm").contains&&$("fbm").contains(ae))))};
+
+function setSy(st){
+  const el=$("sy");if(!el)return;
+  if(!st){el.innerHTML="";return;}
+  if(st==="ok"||st==="ok_fb"){const lb=T("fb_ok");el.innerHTML=`<span class="syi ok" title="${lb}" aria-label="${lb}">${st==="ok"?"⚡":"☁️"}</span>`;return;}
+  if(st==="load"){const lb=lang==="ar"?"جارٍ المزامنة...":"Synchronisation...";el.innerHTML=`<span class="syi wait" title="${lb}" aria-label="${lb}">⏳</span>`;return;}
+  const lb=T("fb_off");el.innerHTML=`<span class="syi off" title="${lb}" aria-label="${lb}">⚠️</span>`;
+}
+function isStandaloneApp(){
+  try{
+    return window.matchMedia("(display-mode: standalone)").matches||
+      window.matchMedia("(display-mode: fullscreen)").matches||
+      window.navigator.standalone===true||
+      String(document.referrer||"").startsWith("android-app://");
+  }catch(e){return false}
+}
+function updateInstBtn(){
+  const b=$("inst_b");if(!b)return;
+  const lb=lang==="ar"?"تثبيت التطبيق":"Installer l'application";
+  b.setAttribute("aria-label",lb);
+  b.setAttribute("title",lb);
+  b.style.display=isStandaloneApp()?"none":"inline-flex";
+}
+function openInstGuide(){
+  const ar=lang==="ar";
+  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent||"");
+  $("instmt").textContent=ar?"📲 تثبيت التطبيق":"📲 Installer l'application";
+  if(ios){
+    $("instmb").innerHTML=ar
+      ?"لتثبيت التطبيق على iPhone / iPad:<br>1. اضغط على زر <b>المشاركة</b> (⬆️) في أسفل Safari.<br>2. اختر <b>إضافة إلى الشاشة الرئيسية</b> (Add to Home Screen).<br>3. اضغط <b>إضافة</b>."
+      :"Pour installer l'application sur iPhone / iPad :<br>1. Appuyez sur le bouton <b>Partager</b> (⬆️) en bas de Safari.<br>2. Choisissez <b>Sur l'écran d'accueil</b>.<br>3. Appuyez sur <b>Ajouter</b>.";
+  }else{
+    $("instmb").innerHTML=ar
+      ?"لتثبيت التطبيق على هاتفك:<br>1. افتح قائمة المتصفح (<b>⋮</b>) في الأعلى.<br>2. اختر <b>تثبيت التطبيق</b> (Install app) أو <b>إضافة إلى الشاشة الرئيسية</b>.<br>3. أكّد التثبيت."
+      :"Pour installer l'application sur votre téléphone :<br>1. Ouvrez le menu du navigateur (<b>⋮</b>) en haut.<br>2. Choisissez <b>Installer l'application</b> ou <b>Ajouter à l'écran d'accueil</b>.<br>3. Confirmez l'installation.";
+  }
+  $("instm").classList.add("on");
+}
+window._deferredInstall=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window._deferredInstall=e;updateInstBtn();});
+window.addEventListener("appinstalled",()=>{window._deferredInstall=null;updateInstBtn();});
+
 async function pull(force){
   if(!isOnlineCfg())return;
   if(!force&&isEd())return;
@@ -482,8 +538,8 @@ async function pull(force){
     if(hch){try{localStorage.setItem(MODS[cur].key+"_hist",JSON.stringify(HISTS[cur]))}catch(e){}}
     if(Array.isArray(j.audit)&&j.audit.length&&(!AUDITS.length||(j.audit[0].ts||0)>(AUDITS[0].ts||0))){AUDITS=j.audit;try{localStorage.setItem("synthese_audits",JSON.stringify(AUDITS))}catch(e){}ch++}
     if(ch){try{localStorage.setItem(MODS[cur].key,JSON.stringify(STATES[cur]))}catch(e){}if(cur===mod){if(!force&&isEd()){window._needRender=true}else{window._needRender=false;render()}}}
-    $("sy").textContent=(sbUrl&&sbKey?"⚡ ":"")+T("fb_ok");
-  }catch(e){$("sy").textContent=T("fb_off")}
+    setSy(sbUrl&&sbKey?"ok":"ok_fb");
+  }catch(e){setSy("off")}
 }
 function mat(rows,cols_,f,tot){return`<div class="sc"><table><tr><th>UEP</th>${cols_.map(c=>`<th>${esc(c)}</th>`).join("")}</tr>${rows.map(u=>`<tr><td>${esc(u)}</td>${cols_.map(c=>{const a=f(u,c);return`<td class="${cls(a)}">${pc(a)}</td>`}).join("")}</tr>`).join("")}<tr><td>Total</td>${cols_.map(c=>{const a=tot(c);return`<td class="${cls(a)}"><b>${pc(a)}</b></td>`}).join("")}</tr></table></div>`}
 function chBtn(){return`<div class="ch-bar"><button type="button" class="ch-dl" onclick="dlChart(this)">📸 ${lang==="ar"?"تحميل صورة":"Télécharger PNG"}</button></div>`}
@@ -860,7 +916,7 @@ const koSh=lb.filter((sh,idx)=>act.includes(cs[idx])&&o[cs[idx]]==="NOK");
 const hd=isS&&r.t!==pv?(pv=r.t,head(r.t)):"";return hd+`<div class="card it"><h4>${esc(isS?r.g:r.c)}</h4><div class="m">${isS?`${esc(r.t)} · ${esc(r.d)} ${r.c?"· ⚠ "+esc(r.c):""} · ${esc(r.o)}${r.s?" · Spec: "+esc(r.s):""}`:esc(r.d)}</div><div class="bt">${cs.map((c,i)=>`<span>${lb[i]}</span><button class="v ${o[c]||""} ${act.includes(c)?"":"dim"}" data-k="${kind}" data-r="${r.r}" data-c="${c}">${o[c]||"—"}</button>`).join("")}</div>${koSh.map(sh=>fields(kind,r.r,getShFields(kind,r.r,sh),r.m,r,sh)).join("")}</div>`}).join("")||`<div class='card'>${T("nores")}</div>`}
 async function syncNow(){
   if(!isOnlineCfg()){toast(lang==="ar"?"يرجى إعداد السحابة (Supabase أو Firebase) أولاً ☁️":"Configurez d'abord le Cloud ☁️");$("cfg").click();return}
-  $("sy").textContent="⏳...";
+  setSy("load");
   await pull(true);
   const fp=MODS[mod].fb,snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),sa:S.sa,sr:S.sr,ts:Date.now()};
   try{
@@ -874,9 +930,9 @@ async function syncNow(){
       await fetch(`${fb}/${fp}/sa.json`,{method:"PATCH",body:JSON.stringify(S.sa)});
       await fetch(`${fb}/${fp}/sr.json`,{method:"PATCH",body:JSON.stringify(S.sr)});
     }
-    $("sy").textContent=(sbUrl&&sbKey?"⚡ ":"")+T("fb_ok");
+    setSy(sbUrl&&sbKey?"ok":"ok_fb");
     toast(lang==="ar"?"تمت المزامنة السحابية بنجاح ☁️":"Synchronisation Cloud réussie ☁️");
-  }catch(e){$("sy").textContent=T("fb_off");toast("Erreur Cloud : "+e.message)}
+  }catch(e){setSy("off");toast("Erreur Cloud : "+e.message)}
 }
 async function importXlsx(file){
   if(!file)return;
@@ -1063,6 +1119,7 @@ function applyLangUI(){
   $("rsc").textContent=T("cancel");$("rso").textContent=T("confirm");
 }
 async function setLang(next){
+  setTimeout(updateInstBtn,0);
   if(next===lang)return;
   lang=next;try{localStorage.setItem("synthese_lang",lang)}catch(e){}
   applyLangUI();
@@ -1116,6 +1173,13 @@ const setCloudTab=(t)=>{
 };
 $("cp_sb").onclick=()=>setCloudTab("sb");$("cp_fb").onclick=()=>setCloudTab("fb");
 $("cpy_sql").onclick=()=>{const s="create table if not exists k3_sync (id text primary key, data jsonb not null, updated_at timestamptz default now()); alter table k3_sync disable row level security;";if(navigator.clipboard)navigator.clipboard.writeText(s);toast(lang==="ar"?"تم نسخ كود SQL ✔":"SQL copié ✔")};
+if($("inst_b"))$("inst_b").onclick=async()=>{
+  if(window._deferredInstall){
+    try{window._deferredInstall.prompt();const ch=await window._deferredInstall.userChoice;if(ch&&ch.outcome==="accepted"){window._deferredInstall=null;updateInstBtn();}}catch(e){openInstGuide();}
+  }else{openInstGuide();}
+};
+if($("instc"))$("instc").onclick=()=>$("instm").classList.remove("on");
+updateInstBtn();
 $("cfg").onclick=()=>{$("opi").value=opName;$("sbi_u").value=sbUrl;$("sbi_k").value=sbKey;$("fbi").value=fb;setCloudTab(fb&&!sbUrl?"fb":"sb");$("fbm").classList.add("on")};
 $("fbc").onclick=()=>$("fbm").classList.remove("on");
 $("img_close").onclick=()=>$("imgm").classList.remove("on");
@@ -1128,7 +1192,7 @@ $("fbs").onclick=()=>{
   fb=$("fbi").value.trim().replace(/\/+$/,"");
   try{localStorage.setItem("synthese_op",opName);localStorage.setItem("synthese_sb_url",sbUrl);localStorage.setItem("synthese_sb_key",sbKey);localStorage.setItem("synthese_fb",fb)}catch(e){}
   $("fbm").classList.remove("on");
-  if(isOnlineCfg()){syncNow()}else{$("sy").textContent="";render()}
+  if(isOnlineCfg()){syncNow()}else{setSy("");render()}
 };
 setInterval(()=>{if(isOnlineCfg()&&!document.hidden)pull()},8000);
 addEventListener("online",()=>{if(isOnlineCfg())pull()});
