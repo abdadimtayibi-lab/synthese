@@ -703,6 +703,64 @@ function svgPlanAction(saActs,srActs,eq,dateStr,title){
   const H=Math.max(90,curY+2);
   return`<div class="ch-w" data-chart-title="${esc(title||"Plan d'action")}"><svg viewBox="0 0 ${W} ${H}" class="ch-s" style="min-width:560px">${body}</svg>${chBtn()}</div>`;
 }
+function svgPlanActionWeek(saActs,srActs,eq,semLabel,rangeStr,title,secTitleOverride){
+  const W=920,cols=[40,56,48,196,236,104,68,84,88];
+  const xs=[0];cols.forEach((w,i)=>xs.push(xs[i]+w));
+  const stStyle=st=>st==="Clôturé"?{bg:"#dcfce7",fg:"#166534"}:st==="En cours"?{bg:"#fef08a",fg:"#854d0e"}:{bg:"#fecaca",fg:"#991b1b"};
+  const repStyle=n=>n>=3?{bg:"#fecaca",fg:"#991b1b"}:n===2?{bg:"#fef08a",fg:"#854d0e"}:{bg:"#f1f5f9",fg:"#334155"};
+  const buildSec=(secTitle,rows,startY)=>{
+    let y=startY,out="";
+    const totOcc=rows.reduce((a,r)=>a+(r.count||1),0);
+    out+=`<rect x="0" y="${y}" width="${W}" height="28" fill="#1b2a4a"/><text x="${W/2}" y="${y+19}" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">${esc(secTitle)}</text>`;
+    y+=28;
+    out+=`<rect x="0" y="${y}" width="84" height="22" fill="#1e3a5f" stroke="#cbd5e1" stroke-width="0.6"/><text x="42" y="${y+15}" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">Semaine :</text>`;
+    out+=`<rect x="84" y="${y}" width="210" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.6"/><text x="189" y="${y+15}" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">${esc(semLabel+(rangeStr?" ("+rangeStr+")":""))}</text>`;
+    out+=`<rect x="294" y="${y}" width="${W-294-154}" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.6"/><text x="${(294+W-154)/2}" y="${y+15}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#475569">${esc(rows.length+" actions · "+totOcc+" occurrences")}</text>`;
+    out+=`<rect x="${W-154}" y="${y}" width="74" height="22" fill="#1e3a5f" stroke="#cbd5e1" stroke-width="0.6"/><text x="${W-117}" y="${y+15}" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">Équipe :</text>`;
+    out+=`<rect x="${W-80}" y="${y}" width="80" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.6"/><text x="${W-40}" y="${y+15}" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">${esc(eq)}</text>`;
+    y+=22;
+    const hdrs=["N°","Unité","Équipe","Contrôle concerné","Action","Pilote","Délai","Répét.","Etat"];
+    hdrs.forEach((h,i)=>{
+      out+=`<rect x="${xs[i]}" y="${y}" width="${cols[i]}" height="24" fill="#1e3a5f" stroke="#cbd5e1" stroke-width="0.6"/><text x="${xs[i]+cols[i]/2}" y="${y+16}" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">${esc(h)}</text>`;
+    });
+    y+=24;
+    if(!rows.length){
+      out+=`<rect x="0" y="${y}" width="${W}" height="26" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.6"/><text x="${W/2}" y="${y+17}" text-anchor="middle" font-size="10" fill="#64748b">—</text>`;
+      return{svg:out,y:y+26};
+    }
+    rows.forEach((r,idx)=>{
+      const l1=svgWrapTxt(r.ctrl,32),l2=svgWrapTxt(r.act,38),l3=svgWrapTxt(r.pil,14);
+      const maxL=Math.max(l1.length,l2.length,l3.length,1);
+      const rh=Math.max(26,maxL*13+10),bg=idx%2===0?"#ffffff":"#f8fafc";
+      const repTxt=r.count+"×";
+      const vals=[String(idx+1),r.u,r.eq,l1,l2,l3,r.del||"",repTxt,r.st||"À faire"];
+      vals.forEach((v,ci)=>{
+        const stC=ci===8?stStyle(v):ci===7?repStyle(r.count):null;
+        out+=`<rect x="${xs[ci]}" y="${y}" width="${cols[ci]}" height="${rh}" fill="${stC?stC.bg:bg}" stroke="#cbd5e1" stroke-width="0.6"/>`;
+        if(Array.isArray(v)){
+          const ty=y+(rh-(v.length-1)*13)/2+3.5;
+          v.forEach((ln,li)=>{
+            const align=ci===5?"middle":"start",tx=ci===5?xs[ci]+cols[ci]/2:xs[ci]+6;
+            out+=`<text x="${tx}" y="${(ty+li*13).toFixed(1)}" text-anchor="${align}" font-size="9.5" fill="#0f172a">${esc(ln)}</text>`;
+          });
+        }else{
+          const fw=(ci===0||ci===7||ci===8)?"700":"500",fc=stC?stC.fg:"#0f172a";
+          out+=`<text x="${xs[ci]+cols[ci]/2}" y="${(y+rh/2+3.5).toFixed(1)}" text-anchor="middle" font-size="${ci===7?"10.5":"9.5"}" font-weight="${fw}" fill="${fc}">${esc(v)}</text>`;
+        }
+      });
+      y+=rh;
+    });
+    return{svg:out,y};
+  };
+  let body="",curY=0;
+  const s1=buildSec(secTitleOverride||("PLAN D'ACTION HEBDOMADAIRE — SAISIE ("+semLabel+")"),saActs,curY);body+=s1.svg;curY=s1.y;
+  if(srActs.length){
+    curY+=14;
+    const s2=buildSec("PLAN D'ACTION HEBDOMADAIRE — RESPECT PDS",srActs,curY);body+=s2.svg;curY=s2.y;
+  }
+  const H=Math.max(90,curY+2);
+  return`<div class="ch-w" data-chart-title="${esc(title||"Plan d'action Hebdo")}"><svg viewBox="0 0 ${W} ${H}" class="ch-s" style="min-width:580px">${body}</svg>${chBtn()}</div>`;
+}
 const isIOSDev=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 function renderChartToPng(wrap){
   return new Promise((resolve,reject)=>{
@@ -888,7 +946,8 @@ function k3Dash(a,b,n,op,er){
 <h3>${esc(t5)}</h3><div class="card">${topWeekHtml}${svgPareto(topWeek.map(x=>({lbl:x.t,v:x.v})),t5)}</div>
 <h3>${T("h_resp")}</h3><div class="card">${mat(DATA.uep,DATA.crit,(u,c)=>rt(agr(r=>r.u===u&&r.c===c)),c=>rt(agr(r=>r.c===c)))}</div>
 <h3>${T("h_er")}</h3><div class="card">${er.map(x=>`<div class="m"><b>${esc(x.r.u)}</b> · ${esc(x.r.c)} (${esc(shDisp(x.sh))}) — ${esc(getShFields("sr",x.r.r,x.sh).H)}</div>`).join("")||T("none")}</div>
-<h3>${lang==="ar"?"خطة العمل (Plan d'action)":"PLAN D'ACTION"} · ${esc(S.date)} (EQ: ${esc(eq)})</h3><div class="card">${(()=>{const paSa=[],pK=mod==="f2"?"O":"N",pilK=mod==="f2"?"P":"O",delK=mod==="f2"?"Q":"P",stK=mod==="f2"?"R":"Q";DATA.sa.forEach(it=>{const o=S.sa[it.r];if(!o)return;activeShifts().forEach(sh=>{if(o[SC[sh]]==="NOK"){const f=getShFields("sa",it.r,sh);if((f[pK]||"").trim())paSa.push({u:it.u,eq:shDisp(sh),ctrl:it.g,act:f[pK]||"",pil:f[pilK]||"",del:f[delK]||"",st:f[stK]||"À faire"})}})});return svgPlanAction(paSa,[],eq,S.date,`PLAN D'ACTION (${mTag}) · `+S.date+" (EQ: "+eq+")")})()}</div>`;
+<h3>${lang==="ar"?"خطة العمل (Plan d'action)":"PLAN D'ACTION"} · ${esc(S.date)} (EQ: ${esc(eq)})</h3><div class="card">${(()=>{const paSa=[],pK=mod==="f2"?"O":"N",pilK=mod==="f2"?"P":"O",delK=mod==="f2"?"Q":"P",stK=mod==="f2"?"R":"Q";DATA.sa.forEach(it=>{const o=S.sa[it.r];if(!o)return;activeShifts().forEach(sh=>{if(o[SC[sh]]==="NOK"){const f=getShFields("sa",it.r,sh);if((f[pK]||"").trim())paSa.push({u:it.u,eq:shDisp(sh),ctrl:it.g,act:f[pK]||"",pil:f[pilK]||"",del:f[delK]||"",st:f[stK]||"À faire"})}})});return svgPlanAction(paSa,[],eq,S.date,`PLAN D'ACTION (${mTag}) · `+S.date+" (EQ: "+eq+")")})()}</div>
+<h3>${lang==="ar"?"خطة العمل الأسبوعية — Saisie (مع عدد التكرار)":"PLAN D'ACTION HEBDOMADAIRE — SAISIE (avec répétitions)"} · ${esc(wk.sem)} (EQ: ${esc(eq)})</h3><div class="card">${(()=>{const pK=mod==="f2"?"O":"N",pilK=mod==="f2"?"P":"O",delK=mod==="f2"?"Q":"P",stK=mod==="f2"?"R":"Q";const norm=v=>String(v||"").trim().toLowerCase().replace(/\s+/g," ");const addToMap=(map,u,shD,ctrl,act,pil,del,st,dStr)=>{const k=norm(u)+"|"+norm(ctrl)+"|"+norm(act);if(!map[k])map[k]={u,eqs:new Set(),ctrl,act,pil:pil||"",del:del||"",st:st||"À faire",count:0,days:new Set()};const e=map[k];e.count++;e.eqs.add(shD);if(dStr)e.days.add(dStr);if(pil)e.pil=pil;if(del)e.del=del;if(st)e.st=st};const saMap={},srMap={};const validDates=(wk.dates||[]).filter(Boolean);validDates.forEach(dStr=>{const isLive=dStr===S.date;const isPdp=isLive?Boolean(S.pdp):Boolean(HISTS[mod][dStr]&&HISTS[mod][dStr].pdp);if(isPdp)return;const srcSa=isLive?S.sa:(HISTS[mod][dStr]&&HISTS[mod][dStr].sa);const srcSr=isLive?S.sr:(HISTS[mod][dStr]&&HISTS[mod][dStr].sr);if(srcSa){DATA.sa.forEach(it=>{const o=srcSa[it.r];if(!o)return;activeShifts().forEach(sh=>{if(o[SC[sh]]==="NOK"){const f=(o.bySh&&o.bySh[sh])||(o.bySh?{}:o);const act=(f[pK]||"").trim();if(act)addToMap(saMap,it.u,shDisp(sh),it.g,act,f[pilK]||"",f[delK]||"",f[stK]||"À faire",dStr)}})})}if(srcSr){DATA.re.forEach(it=>{const o=srcSr[it.r];if(!o)return;activeShifts().forEach(sh=>{if(o[RC[sh]]==="NOK"){const f=(o.bySh&&o.bySh[sh])||(o.bySh?{}:o);const act=(f.H||"").trim();if(act)addToMap(srMap,it.u,shDisp(sh),it.c,act,f.I||"",f.J||"",f.K||"À faire",dStr)}})})}});const toList=m=>Object.values(m).map(e=>({...e,eq:[...e.eqs].join("/")})).sort((a,b)=>b.count-a.count||a.u.localeCompare(b.u));const wSa=toList(saMap),wSr=toList(srMap);const fmtD=d=>{const p=d.split("-");return p.length===3?p[2]+"/"+p[1]:d};const rng=validDates.length?fmtD(validDates[0])+" → "+fmtD(validDates[validDates.length-1]):"";const repTop=wSa.filter(x=>x.count>1);const repSummary=repTop.length?`<div style="margin-bottom:8px;padding:8px 10px;border-radius:10px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);font-size:12px"><b>${lang==="ar"?"🔁 خطط متكررة هذا الأسبوع:":"🔁 Actions répétées cette semaine :"}</b> ${repTop.length} (${repTop.slice(0,3).map(x=>`${esc(x.u)}: <b>${x.count}×</b>`).join(" · ")})</div>`:"";const imgSa=repSummary+svgPlanActionWeek(wSa,[],eq,wk.sem,rng,`PLAN D'ACTION HEBDO SAISIE (${mTag}) · `+wk.sem+" (EQ: "+eq+")","PLAN D'ACTION HEBDOMADAIRE — SAISIE ("+wk.sem+")");const repSr=wSr.filter(x=>x.count>1);const repSrSum=repSr.length?`<div style="margin-bottom:8px;padding:8px 10px;border-radius:10px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);font-size:12px"><b>${lang==="ar"?"🔁 خطط Respect متكررة هذا الأسبوع:":"🔁 Actions Respect répétées :"}</b> ${repSr.length} (${repSr.slice(0,3).map(x=>`${esc(x.u)}: <b>${x.count}×</b>`).join(" · ")})</div>`:"";const imgSr=wSr.length?`</div><h3>${lang==="ar"?"خطة العمل الأسبوعية — Respect (مع عدد التكرار)":"PLAN D'ACTION HEBDOMADAIRE — RESPECT PDS"} · ${esc(wk.sem)} (EQ: ${esc(eq)})</h3><div class="card">`+repSrSum+svgPlanActionWeek(wSr,[],eq,wk.sem,rng,`PLAN D'ACTION HEBDO RESPECT (${mTag}) · `+wk.sem+" (EQ: "+eq+")","PLAN D'ACTION HEBDOMADAIRE — RESPECT PDS ("+wk.sem+")"):"";return imgSa+imgSr})()}</div>`;
 }
 function dash(){const a=agg(()=>1),b=agr(()=>1),n=DATA.sa.filter(r=>r.g).length*cols().length;
 const sK=mod==="f2"?"R":"Q",pK=mod==="f2"?"O":"N";
