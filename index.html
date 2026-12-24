@@ -183,7 +183,8 @@ header button{
   transition:transform .14s ease,background .16s ease,border-color .16s ease;
 }
 header button:active{transform:scale(.94)}
-#setb,#th,#cfg{
+#th,#cfg{display:none!important}
+#setb{
   display:inline-flex;align-items:center;justify-content:center;
   width:34px;height:34px;padding:0;border-radius:999px;flex-shrink:0;
 }
@@ -220,17 +221,26 @@ header button:active{transform:scale(.94)}
 
 /* PDP Toggle & Banner */
 .pdpb{
-  height:32px;padding:0 11px;border-radius:999px;
+  display:inline-flex;align-items:center;gap:6px;
+  height:32px;padding:0 13px;border-radius:999px;
   border:1px solid rgba(255,255,255,.28);
   background:rgba(255,255,255,.12);
-  color:#fff;font-size:11px;font-weight:800;letter-spacing:.5px;
-  flex-shrink:0;
+  color:#fff;font-size:11.5px;font-weight:800;letter-spacing:.6px;
+  flex-shrink:0;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  box-shadow:0 2px 8px rgba(0,0,0,.18);
+  transition:all .18s ease;
 }
+.pdpb::before{
+  content:"";width:7px;height:7px;border-radius:999px;
+  background:rgba(255,255,255,.55);transition:all .18s ease;
+}
+.pdpb:active{transform:scale(.95)}
 .pdpb.on{
-  background:linear-gradient(135deg,#f59e0b,#fbbf24);
-  border-color:#fde68a;color:#111827;
-  box-shadow:0 3px 14px rgba(245,158,11,.45);
+  background:linear-gradient(135deg,#f59e0b 0%,#fbbf24 100%);
+  border-color:#fef08a;color:#0f172a;
+  box-shadow:0 4px 16px rgba(245,158,11,.5);
 }
+.pdpb.on::before{background:#0f172a;box-shadow:0 0 0 2px rgba(15,23,42,.2)}
 .pdp-ban{
   background:rgba(245,158,11,.12);
   border:1px solid rgba(245,158,11,.55);
@@ -572,7 +582,7 @@ nav button.on::before{
 </div></div>
 
 
-<header><div class="htop"><h1 id="ht">SYNTHÈSE CONFORMITÉ FERRAGE — F2</h1><div class="htop-act"><button id="inst_b" type="button" aria-label="Installer" title="Installer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button><button id="setb" type="button" aria-label="Paramètres">⚙️</button></div></div><div class="sw" role="tablist" aria-label="Choisir la synthèse"><button type="button" class="swb on" data-mod="f2">🏭 K3</button><button type="button" class="swb" data-mod="p21">🚗 P21</button></div><div class="r"><input id="dt" type="date"><select id="sh"><option>A</option><option>B</option><option>N</option><option>Tous</option></select><button id="pdp_b" type="button" class="pdpb">PDP</button><span id="sy" style="flex:1;display:flex;justify-content:flex-end;align-items:center"></span><button id="th" type="button" aria-label="Mode jour / nuit"></button><button id="cfg" aria-label="Cloud">☁️</button></div></header>
+<header><div class="htop"><h1 id="ht">SYNTHÈSE PDS FERRAGE</h1><div class="htop-act"><button id="inst_b" type="button" aria-label="Installer" title="Installer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button><button id="setb" type="button" aria-label="Paramètres">⚙️</button></div></div><div class="sw" role="tablist" aria-label="Choisir la synthèse"><button type="button" class="swb on" data-mod="f2">🏭 K3</button><button type="button" class="swb" data-mod="p21">🚗 P21</button></div><div class="r" style="direction:ltr"><input id="dt" type="date"><select id="sh"><option>A</option><option>B</option><option>N</option><option>Tous</option></select><span style="flex:1;display:flex;justify-content:flex-end;align-items:center;gap:6px"><span id="sy" style="display:flex;align-items:center"></span><button id="pdp_b" type="button" class="pdpb" aria-label="PDP">PDP</button></span><button id="th" type="button" aria-label="Mode jour / nuit"></button><button id="cfg" aria-label="Cloud">☁️</button></div></header>
 <main id="m"></main>
 <nav><button data-v="d" class="on">📊<br><span>Dashboard</span></button><button data-v="s">📝<br><span>Saisie</span></button><button data-v="r">✅<br><span>Respect</span></button><button data-v="x">📤<br><span>Export</span></button></nav>
 <script>
@@ -589,7 +599,7 @@ const MODS={
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const I18N={
   fr:{
-    title_f2:"SYNTHÈSE PDS — FERRAGE K3",title_p21:"SYNTHÈSE CONFORMITÉ FERRAGE — P21",
+    title_f2:"SYNTHÈSE PDS FERRAGE",title_p21:"SYNTHÈSE PDS FERRAGE",
     nav:["Dashboard","Saisie","Respect","Export"],
     all:"Tous",k_conf:"Conformité PDS",k_real:"Contrôles réalisés",k_ec:"Écarts de conformité",
     k_resp:"Respect de PDS",k_er:"Écarts de respect",k_op:"Actions ouvertes",
@@ -615,7 +625,7 @@ const I18N={
     fb_ok:"Synchronisé",fb_off:"Hors ligne"
   },
   ar:{
-    title_f2:"ملخص مطابقة الفيرّاج — K3",title_p21:"ملخص مطابقة الفيرّاج — P21",
+    title_f2:"SYNTHÈSE PDS FERRAGE",title_p21:"SYNTHÈSE PDS FERRAGE",
     nav:["لوحة القيادة","الإدخال","المطابقة","التصدير"],
     all:"الكل",k_conf:"مطابقة PDS",k_real:"الفحوصات المنجزة",k_ec:"انحرافات المطابقة",
     k_resp:"احترام الخطة",k_er:"انحرافات الاحترام",k_op:"إجراءات مفتوحة",
@@ -913,9 +923,7 @@ const isEd=()=>{const ae=document.activeElement;return Boolean(ae&&/^(INPUT|TEXT
 
 function setSy(st){
   const el=$("sy");if(!el)return;
-  if(!st){el.innerHTML="";return;}
-  if(st==="ok"||st==="ok_fb"){const lb=T("fb_ok");el.innerHTML=`<span class="syi ok" title="${lb}" aria-label="${lb}">${st==="ok"?"⚡":"☁️"}</span>`;return;}
-  if(st==="load"){const lb=lang==="ar"?"جارٍ المزامنة...":"Synchronisation...";el.innerHTML=`<span class="syi wait" title="${lb}" aria-label="${lb}">⏳</span>`;return;}
+  if(!st||st==="ok"||st==="ok_fb"||st==="load"){el.innerHTML="";return;}
   const lb=T("fb_off");el.innerHTML=`<span class="syi off" title="${lb}" aria-label="${lb}">⚠️</span>`;
 }
 function isStandaloneApp(){
@@ -1754,7 +1762,7 @@ function render(){
     $("imp_btn").onclick=()=>$("imp_file").click();
     $("imp_file").onchange=(e)=>{if(e.target.files&&e.target.files[0])importXlsx(e.target.files[0])};
     $("sync_now_btn").onclick=syncNow;
-    $("fb_cfg_btn").onclick=()=>{$("fbi").value=fb;$("fbm").classList.add("on")};
+    $("fb_cfg_btn").onclick=()=>$("cfg").click();
   }
   if(view==="p"){
     $("l_fr").onclick=()=>setLang("fr");
@@ -1810,7 +1818,7 @@ $("m").addEventListener("focusout",()=>{setTimeout(()=>{if(window._needRender&&!
 $("m").addEventListener("change",e=>{const t=e.target;if(t.tagName==="SELECT"&&t.dataset.ctrlSh){const sh=t.dataset.ctrlSh;if(S.shift==="Tous"||sh!==S.shift)return;if(!S.ctrl)S.ctrl={};S.ctrl[sh]=t.value;logAudit({sh:shDisp(sh),lbl:"Contrôleur · "+S.date,val:t.value||"—"});save();if(typeof sbUpsert==="function"&&typeof isSb==="function"&&isSb()){const fp=mod==="f2"?"f2":"p21";sbUpsert(`${fp}_hist_${S.date}_${sh}`,buildShSlice(mod,S,sh,Date.now())).catch(()=>{})}toast((lang==="ar"?"تم حفظ المدقق: ":"Contrôleur enregistré : ")+(t.value||"—"));return}if(t.tagName==="SELECT"&&t.dataset.c){if(S.shift==="Tous"||(t.dataset.sh&&t.dataset.sh!==S.shift))return;const sh=t.dataset.sh||S.shift;setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);save();push(t.dataset.k,t.dataset.r);if(view==="d")render()}});
 applyLangUI();document.querySelectorAll(".swb").forEach(b=>b.classList.toggle("on",b.dataset.mod===mod));
 $("dt").value=S.date;$("sh").value=S.shift;$("dt").onchange=()=>switchDate($("dt").value);$("sh").onchange=()=>{S.shift=$("sh").value;save();render()};
-const paintPdp=()=>{const b=$("pdp_b");if(!b)return;const on=Boolean(S.pdp);b.classList.toggle("on",on);b.textContent=on?"⏸️ PDP":"PDP";};
+const paintPdp=()=>{const b=$("pdp_b");if(!b)return;const on=Boolean(S.pdp);b.classList.toggle("on",on);b.textContent="PDP";b.title=on?(lang==="ar"?"PDP مفعّل — لا يوجد إنتاج":"PDP actif — Pas de production"):(lang==="ar"?"تحديد اليوم كـ PDP":"Marquer ce jour en PDP");};
 $("pdp_b").onclick=()=>{S.pdp=!S.pdp;logAudit({sh:S.shift==="Tous"?"A/B/N":shDisp(S.shift),lbl:"PDP · "+S.date,val:S.pdp?"PDP (Sans prod.)":"Production"});save();toast(S.pdp?(lang==="ar"?"تم تفعيل PDP: لا يوجد إنتاج في هذا اليوم":"PDP activé : Pas de production ce jour"):(lang==="ar"?"تم إلغاء PDP: يوم عمل عادي":"PDP désactivé : jour de production"));render()};
 const setCloudTab=(t)=>{
   $("cp_sb").classList.toggle("on",t==="sb");$("cp_fb").classList.toggle("on",t==="fb");
@@ -1825,7 +1833,7 @@ if($("inst_b"))$("inst_b").onclick=async()=>{
 };
 if($("instc"))$("instc").onclick=()=>$("instm").classList.remove("on");
 updateInstBtn();
-$("cfg").onclick=()=>{$("opi").value=opName;$("sbi_u").value=sbUrl;$("sbi_k").value=sbKey;$("fbi").value=fb;setCloudTab(fb&&!sbUrl?"fb":"sb");$("fbm").classList.add("on")};
+$("cfg").onclick=()=>askCode(lang==="ar"?"🔒 إعدادات المزامنة السحابية":"🔒 Paramètres Cloud",lang==="ar"?"أدخل الرمز السري لفتح أو تعديل إعدادات Supabase / Firebase.":"Entrez le code secret pour ouvrir ou modifier les paramètres Supabase / Firebase.",()=>{$("opi").value=opName;$("sbi_u").value=sbUrl;$("sbi_k").value=sbKey;$("fbi").value=fb;setCloudTab(fb&&!sbUrl?"fb":"sb");$("fbm").classList.add("on")});
 $("fbc").onclick=()=>$("fbm").classList.remove("on");
 $("img_close").onclick=()=>$("imgm").classList.remove("on");
 $("imgm").onclick=e=>{if(e.target===$("imgm"))$("imgm").classList.remove("on")};
