@@ -331,7 +331,7 @@ function buildShSlice(curMod,stObj,sh,ts){
   const sa={},sr={};
   Object.entries(stObj.sa||{}).forEach(([r,o])=>{if(o)sa[r]={v:o[sc]||"",f:(o.bySh&&o.bySh[sh])?JSON.parse(JSON.stringify(o.bySh[sh])):{}};});
   Object.entries(stObj.sr||{}).forEach(([r,o])=>{if(o)sr[r]={v:o[rc]||"",f:(o.bySh&&o.bySh[sh])?JSON.parse(JSON.stringify(o.bySh[sh])):{}};});
-  return{date:stObj.date,sh,sa,sr,ts:ts||Date.now()};
+  return{date:stObj.date,sh,sa,sr,ctrl:(stObj.ctrl&&stObj.ctrl[sh])||((CTRL_BY_SH[sh]&&CTRL_BY_SH[sh].length===1)?CTRL_BY_SH[sh][0]:""),ts:ts||Date.now()};
 }
 function mergeShSlice(curMod,target,sl){
   if(!sl||!sl.sh)return false;
@@ -339,7 +339,7 @@ function mergeShSlice(curMod,target,sl){
   if(!target._shTs)target._shTs={};
   if((sl.ts||0)<=(target._shTs[sh]||0))return false;
   target._shTs[sh]=sl.ts||Date.now();
-  if(!target.sa)target.sa={};if(!target.sr)target.sr={};
+  if(!target.sa)target.sa={};if(!target.sr)target.sr={};if(sl.ctrl!==undefined){if(!target.ctrl)target.ctrl={};target.ctrl[sh]=sl.ctrl||"";}
   Object.entries(sl.sa||{}).forEach(([r,it])=>{
     const o=target.sa[r]||(target.sa[r]={bySh:{}});
     o[sc]=it.v||"";if(!o.bySh)o.bySh={};o.bySh[sh]=it.f||{};
@@ -350,7 +350,7 @@ function mergeShSlice(curMod,target,sl){
   });
   return true;
 }
-const saveHist=()=>{try{const h=HISTS[mod],now=Date.now();const curTs=(h[S.date]&&h[S.date]._shTs)?{...h[S.date]._shTs}:{};activeShifts().forEach(sh=>{curTs[sh]=now});const snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:now,_shTs:curTs};h[S.date]=snap;const ks=Object.keys(h).sort();while(ks.length>45){delete h[ks.shift()]}localStorage.setItem(MODS[mod].key+"_hist",JSON.stringify(h));if(sbUrl&&sbKey){const fp=MODS[mod].fb,rows=activeShifts().map(sh=>({id:`${fp}_hist_${S.date}_${sh}`,data:buildShSlice(mod,S,sh,now),updated_at:new Date().toISOString()}));rows.push({id:`${fp}_pdp_${S.date}`,data:{pdp:Boolean(S.pdp),ts:now},updated_at:new Date().toISOString()});fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(rows)}).catch(()=>{})}else if(fb){fetch(`${fb}/${MODS[mod].fb}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).catch(()=>{})}}catch(e){}};
+const saveHist=()=>{try{const h=HISTS[mod],now=Date.now();const curTs=(h[S.date]&&h[S.date]._shTs)?{...h[S.date]._shTs}:{};activeShifts().forEach(sh=>{curTs[sh]=now});const snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),ctrl:{...(S.ctrl||{})},sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:now,_shTs:curTs};h[S.date]=snap;const ks=Object.keys(h).sort();while(ks.length>45){delete h[ks.shift()]}localStorage.setItem(MODS[mod].key+"_hist",JSON.stringify(h));if(sbUrl&&sbKey){const fp=MODS[mod].fb,rows=activeShifts().map(sh=>({id:`${fp}_hist_${S.date}_${sh}`,data:buildShSlice(mod,S,sh,now),updated_at:new Date().toISOString()}));rows.push({id:`${fp}_pdp_${S.date}`,data:{pdp:Boolean(S.pdp),ts:now},updated_at:new Date().toISOString()});fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(rows)}).catch(()=>{})}else if(fb){fetch(`${fb}/${MODS[mod].fb}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).catch(()=>{})}}catch(e){}};
 const save=()=>{try{localStorage.setItem(MODS[mod].key,JSON.stringify(S))}catch(e){}saveHist()};
 function blankDay(){
   const d=MODS[mod].data,sa={},sr={},shs=mod==="f2"?["A","B","C"]:["A","B"];
@@ -404,7 +404,7 @@ function switchDate(nd){
     });
   }
   S.date=nd;$("dt").value=nd;
-  S.sa=nextSa;S.sr=nextSr;S.pdp=nextPdp;
+  S.sa=nextSa;S.sr=nextSr;S.pdp=nextPdp;S.ctrl=(exists&&h.ctrl)?{...h.ctrl}:{};
   if(carried&&!exists)toast((lang==="ar"?"يوم جديد (تم نسخ مدخلات آخر يوم عمل): ":"Nouveau jour (données du jour précédent conservées) : ")+nd);
   else if(carried)toast((lang==="ar"?"تم فتح يوم "+nd+" (مع استكمال الفرق الفارغة من اليوم السابق)":"Jour "+nd+" (équipes vides reprises du jour précédent)"));
   else toast((lang==="ar"?"تم فتح أرشيف يوم ":"Archive du ")+nd+(S.pdp?" (PDP)":""));
@@ -414,7 +414,30 @@ function isoWeekInfo(ds){const d=new Date((ds||S.date)+"T12:00:00");if(isNaN(d))
 const toast=m=>{const e=document.createElement("div");e.className="t";e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)};
 const shLbls=()=>mod==="f2"?["A","B","C"]:["A","B","N"];
 const shDisp=sh=>(mod==="f2"&&sh==="C")?"N":sh;
-const SC={A:"J",B:"K",C:"L",N:"L"},RC={A:"E",B:"F",C:"G",N:"G"},cols=()=>S.shift==="Tous"?["J","K","L"]:[SC[S.shift]||"K"];
+const CTRL_BY_SH={A:["RIDA"],B:["LATIFA","KAOUTAR","CHIHAB"],C:["ABDELADIM"],N:["ABDELADIM"]};
+const getCtrlOpts=sh=>CTRL_BY_SH[sh]||["ABDELADIM","LATIFA","KAOUTAR","RIDA","CHIHAB"];
+const getCtrlVal=sh=>{if(!S.ctrl)S.ctrl={};const opts=getCtrlOpts(sh);if(S.ctrl[sh]&&opts.includes(S.ctrl[sh]))return S.ctrl[sh];return opts.length===1?opts[0]:""};
+function ctrlBar(editable){
+  if(!S.ctrl)S.ctrl={};
+  const shs=activeShifts(),isAr=lang==="ar",lbl=isAr?"👤 المدقق (Contrôleur)":"👤 Contrôleur";
+  if(editable){
+    const sels=shs.map(sh=>{
+      const opts=getCtrlOpts(sh),v=getCtrlVal(sh);
+      const tag=shs.length>1?`<span style="font-weight:700;font-size:11px;opacity:.85;margin-inline-end:3px">${esc(shDisp(sh))}:</span>`:"";
+      if(opts.length===1){
+        return`<span style="display:inline-flex;align-items:center;gap:4px">${tag}<span style="padding:4px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:12px;font-weight:700">${esc(opts[0])}</span></span>`;
+      }
+      return`<label style="display:inline-flex;align-items:center;gap:4px">${tag}<select data-ctrl-sh="${esc(sh)}" style="padding:5px 8px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:12px;font-weight:600"><option value="">—</option>${opts.map(n=>`<option value="${n}"${v===n?" selected":""}>${n}</option>`).join("")}</select></label>`;
+    }).join(" ");
+    return`<div class="card" style="padding:8px 10px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px"><span style="font-size:12px;font-weight:700">${lbl} · ${esc(S.date)}</span><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${sels}</div></div>`;
+  }
+  const items=shs.map(sh=>{
+    const v=getCtrlVal(sh);
+    return v?(shs.length>1?`<b>${esc(shDisp(sh))}:</b> ${esc(v)}`:`<b>${esc(v)}</b>`):(shs.length>1?`<b>${esc(shDisp(sh))}:</b> —`:"—");
+  }).join(" &nbsp;·&nbsp; ");
+  return`<div class="card" style="padding:7px 12px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px"><span>${lbl} · ${esc(S.date)}</span><span>${items}</span></div>`;
+}
+const SC={A:"J",B:"K",C:"L",N:"L"},RC={A:"E",B:"F",C:"G",N:"G"},cols=()=>S.shift==="Tous"?["J","K","L"]:[SC[S.shift]];
 const activeShifts=()=>S.shift==="Tous"?shLbls():[S.shift];
 function getShFields(kind,r,sh){
   const o=S[kind][r]||(S[kind][r]={});
@@ -451,7 +474,7 @@ function push(kind,r){
       const rows=activeShifts().map(sh=>({id:`${fp}_hist_${S.date}_${sh}`,data:buildShSlice(mod,S,sh,now),updated_at:new Date().toISOString()}));
       fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(rows)}).then(()=>setSy("ok")).catch(()=>setSy("off"));
     }else if(fb){
-      const snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:now};
+      const snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),ctrl:{...(S.ctrl||{})},sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:now};
       fetch(`${fb}/${fp}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).then(()=>setSy("ok_fb")).catch(()=>setSy("off"));
     }
   },250);
@@ -945,7 +968,7 @@ function k3Dash(a,b,n,op,er){
   addDayToWk(S.date,S.sa,Boolean(S.pdp));
   Object.keys(HISTS[mod]).forEach(dStr=>{const ho=HISTS[mod][dStr];if(ho&&ho.sa)addDayToWk(dStr,ho.sa,Boolean(ho.pdp))});
   const s4Series=ueps.map((u,i)=>({name:u,color:UEP_COL[u]||XL_PAL[i%XL_PAL.length],vals:wkCats.map(w=>wkTotals[w][i]||0)}));
-  return`${(S.pdp?`<div class="pdp-ban"><span>⏸️ <b>PDP</b> — ${lang==="ar"?"لا يوجد إنتاج في هذا اليوم":"Pas de production ce jour"} (${esc(S.date)})</span><button type="button" class="bsm" data-unpdp="1">${lang==="ar"?"إلغاء PDP":"Annuler PDP"}</button></div>`:"")}<div class="k"><div><span>${T("k_conf")}</span><b class="${cls(rt(a))}">${pc(rt(a))}</b></div><div><span>${T("k_real")}</span><b>${a[0]+a[1]} / ${n}</b></div><div><span>${T("k_ec")}</span><b>${a[1]}</b></div><div><span>${T("k_resp")}</span><b class="${cls(rt(b))}">${pc(rt(b))}</b></div><div><span>${T("k_er")}</span><b>${b[1]}</b></div><div><span>${T("k_op")}</span><b>${op}</b></div></div>
+  return`${(S.pdp?`<div class="pdp-ban"><span>⏸️ <b>PDP</b> — ${lang==="ar"?"لا يوجد إنتاج في هذا اليوم":"Pas de production ce jour"} (${esc(S.date)})</span><button type="button" class="bsm" data-unpdp="1">${lang==="ar"?"إلغاء PDP":"Annuler PDP"}</button></div>`:"")}${ctrlBar(false)}<div class="k"><div><span>${T("k_conf")}</span><b class="${cls(rt(a))}">${pc(rt(a))}</b></div><div><span>${T("k_real")}</span><b>${a[0]+a[1]} / ${n}</b></div><div><span>${T("k_ec")}</span><b>${a[1]}</b></div><div><span>${T("k_resp")}</span><b class="${cls(rt(b))}">${pc(rt(b))}</b></div><div><span>${T("k_er")}</span><b>${b[1]}</b></div><div><span>${T("k_op")}</span><b>${op}</b></div></div>
 <button type="button" class="ch-all" onclick="dlAllCharts()">📸 ${lang==="ar"?"تحميل صور جميع المبيانات (PNG)":"Télécharger tous les graphiques (PNG)"}</button>
 <h3>${esc(t1)}</h3><div class="card">${defTable}${svgStackedLine(ueps,s1Series,t1)}</div>
 <h3>${esc(t2)}</h3><div class="card">${topDayHtml}${svgPareto(topDayChart,t2)}</div>
@@ -980,7 +1003,7 @@ const head=t=>{const a=rt(agg(r=>r.u===uep&&r.t===t)),n=DATA.sa.filter(r=>r.u===
 function list(kind){const isS=kind==="sa",src=isS?DATA.sa:DATA.re,cs=isS?["J","K","L"]:["E","F","G"],lb=shLbls();
 const rows=src.filter(r=>r.u===uep&&(!q||(r.g||r.d||"").toLowerCase().includes(q.toLowerCase())||(r.t||r.c||"").toLowerCase().includes(q.toLowerCase())));
 if(isS)rows.sort((a,b)=>ti(a.t)-ti(b.t));let pv=null;
-return`${(S.pdp?`<div class="pdp-ban"><span>⏸️ <b>PDP</b> — ${lang==="ar"?"لا يوجد إنتاج في هذا اليوم":"Pas de production ce jour"} (${esc(S.date)})</span><button type="button" class="bsm" data-unpdp="1">${lang==="ar"?"إلغاء PDP":"Annuler PDP"}</button></div>`:"")}<div class="chips">${DATA.uep.map(u=>`<button class="chip ${u===uep?"on":""}" data-u="${esc(u)}">${esc(u)}</button>`).join("")}</div><input id="q" placeholder="${T("search")}" value="${esc(q)}" style="width:100%;margin-bottom:8px"><button type="button" class="okall" data-okall="${kind}">✅ ${lang==="ar"?"تعبئة الكل بالأخضر (OK)":"Tout mettre en OK"} · ${esc(uep)} (${esc(S.shift==="Tous"?T("all"):shDisp(S.shift))})</button>`+rows.map(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});const act=S.shift==="Tous"?cs:[cs[Math.max(0,lb.indexOf(S.shift))]];
+return`${(S.pdp?`<div class="pdp-ban"><span>⏸️ <b>PDP</b> — ${lang==="ar"?"لا يوجد إنتاج في هذا اليوم":"Pas de production ce jour"} (${esc(S.date)})</span><button type="button" class="bsm" data-unpdp="1">${lang==="ar"?"إلغاء PDP":"Annuler PDP"}</button></div>`:"")}${ctrlBar(true)}<div class="chips">${DATA.uep.map(u=>`<button class="chip ${u===uep?"on":""}" data-u="${esc(u)}">${esc(u)}</button>`).join("")}</div><input id="q" placeholder="${T("search")}" value="${esc(q)}" style="width:100%;margin-bottom:8px"><button type="button" class="okall" data-okall="${kind}">✅ ${lang==="ar"?"تعبئة الكل بالأخضر (OK)":"Tout mettre en OK"} · ${esc(uep)} (${esc(S.shift==="Tous"?T("all"):shDisp(S.shift))})</button>`+rows.map(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});const act=S.shift==="Tous"?cs:[cs[Math.max(0,lb.indexOf(S.shift))]];
 const koSh=lb.filter((sh,idx)=>act.includes(cs[idx])&&o[cs[idx]]==="NOK");
 const hd=isS&&r.t!==pv?(pv=r.t,head(r.t)):"";return hd+`<div class="card it"><h4>${esc(isS?r.g:r.c)}</h4><div class="m">${isS?`${esc(r.t)} · ${esc(r.d)} ${r.c?"· ⚠ "+esc(r.c):""} · ${esc(r.o)}${r.s?" · Spec: "+esc(r.s):""}`:esc(r.d)}</div><div class="bt">${cs.map((c,i)=>`<span>${shDisp(lb[i])}</span><button class="v ${o[c]||""} ${act.includes(c)?"":"dim"}" data-k="${kind}" data-r="${r.r}" data-c="${c}">${o[c]||"—"}</button>`).join("")}</div>${koSh.map(sh=>fields(kind,r.r,getShFields(kind,r.r,sh),r.m,r,sh)).join("")}</div>`}).join("")||`<div class='card'>${T("nores")}</div>`}
 async function syncNow(){
@@ -1300,7 +1323,7 @@ if(t.dataset.okall){const kind=t.dataset.okall,isS=kind==="sa",src=isS?DATA.sa:D
 const{k,r,c}=t.dataset,lb=shLbls(),cs=k==="sa"?["J","K","L"]:["E","F","G"],o=S[k][r]||(S[k][r]={}),seq=k==="sa"?["","OK","NOK"]:["","OK","NOK","NA"];const curV=o[c]||"";const doStep=()=>{o[c]=seq[(seq.indexOf(curV)+1)%seq.length];if(o[c]!=="NOK")clrSh(k,r,c);const it=(k==="sa"?DATA.sa:DATA.re).find(x=>x.r==r);logAudit({sh:shDisp(lb[cs.indexOf(c)]||S.shift),lbl:(it?it.u+" · "+(it.g||it.c):"#"+r),val:o[c]||"—"});save();push(k,r);render()};doStep()});
 $("m").addEventListener("input",e=>{const t=e.target;if(t.id==="q"){q=t.value;const p=t.selectionStart;render();const n=$("q");n.focus();n.setSelectionRange(p,p);return}if(!t.dataset.c)return;const sh=t.dataset.sh||(S.shift==="Tous"?shLbls()[0]:S.shift);setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);try{localStorage.setItem(MODS[mod].key,JSON.stringify(STATES[mod]))}catch(ex){}clearTimeout(t._t);t._t=setTimeout(()=>{save();push(t.dataset.k,t.dataset.r)},700)});
 $("m").addEventListener("focusout",()=>{setTimeout(()=>{if(window._needRender&&!isEd()){window._needRender=false;render()}},180)});
-$("m").addEventListener("change",e=>{const t=e.target;if(t.tagName==="SELECT"&&t.dataset.c){const sh=t.dataset.sh||(S.shift==="Tous"?shLbls()[0]:S.shift);setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);save();push(t.dataset.k,t.dataset.r);if(view==="d")render()}});
+$("m").addEventListener("change",e=>{const t=e.target;if(t.tagName==="SELECT"&&t.dataset.ctrlSh){const sh=t.dataset.ctrlSh;if(!S.ctrl)S.ctrl={};S.ctrl[sh]=t.value;logAudit({sh:shDisp(sh),lbl:"Contrôleur · "+S.date,val:t.value||"—"});save();if(typeof sbUpsert==="function"&&typeof isSb==="function"&&isSb()){const fp=mod==="f2"?"f2":"p21";sbUpsert(`${fp}_hist_${S.date}_${sh}`,buildShSlice(mod,S,sh,Date.now())).catch(()=>{})}toast((lang==="ar"?"تم حفظ المدقق: ":"Contrôleur enregistré : ")+(t.value||"—"));return}if(t.tagName==="SELECT"&&t.dataset.c){const sh=t.dataset.sh||(S.shift==="Tous"?shLbls()[0]:S.shift);setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);save();push(t.dataset.k,t.dataset.r);if(view==="d")render()}});
 applyLangUI();document.querySelectorAll(".swb").forEach(b=>b.classList.toggle("on",b.dataset.mod===mod));
 $("dt").value=S.date;$("sh").value=S.shift;$("dt").onchange=()=>switchDate($("dt").value);$("sh").onchange=()=>{S.shift=$("sh").value;save();render()};
 const paintPdp=()=>{const b=$("pdp_b");if(!b)return;const on=Boolean(S.pdp);b.classList.toggle("on",on);b.textContent=on?"⏸️ PDP":"PDP";};
