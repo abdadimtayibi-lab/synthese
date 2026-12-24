@@ -1,0 +1,104 @@
+name: Build Standalone Android APK (Capacitor)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Prepare web assets in www/
+        run: |
+          mkdir -p www
+          cp index.html www/
+          [ -f manifest.json ] && cp manifest.json www/ || true
+          [ -f icon-192.png ] && cp icon-192.png www/ || true
+          [ -f icon-512.png ] && cp icon-512.png www/ || true
+
+      - name: Create package.json and capacitor.config.json
+        run: |
+          cat > package.json << 'EOF'
+          {
+            "name": "synthese-pds-ferrage",
+            "version": "1.0.0",
+            "private": true,
+            "dependencies": {
+              "@capacitor/core": "^7.0.0",
+              "@capacitor/android": "^7.0.0"
+            },
+            "devDependencies": {
+              "@capacitor/cli": "^7.0.0"
+            }
+          }
+          EOF
+          cat > capacitor.config.json << 'EOF'
+          {
+            "appId": "io.github.abdadimtayibi_lab.synthese",
+            "appName": "Synthèse PDS",
+            "webDir": "www",
+            "android": {
+              "allowMixedContent": false
+            }
+          }
+          EOF
+
+      - name: Install Capacitor & add Android platform
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+
+      - name: Apply app icon (if icon-512.png exists)
+        run: |
+          if [ -f icon-512.png ]; then
+            python3 - << 'PYEOF'
+          from pathlib import Path
+          import subprocess, shutil
+          src = Path("icon-512.png")
+          res = Path("android/app/src/main/res")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          for folder, sz in sizes.items():
+              d = res / folder
+              if d.exists():
+                  for name in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
+                      out = d / name
+                      if shutil.which("convert"):
+                          subprocess.run(["convert", str(src), "-resize", f"{sz}x{sz}", str(out)], check=False)
+                      else:
+                          shutil.copy2(src, out)
+          PYEOF
+          fi
+
+      - name: Ensure Android INTERNET permission & build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Synthese-PDS-Standalone-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
