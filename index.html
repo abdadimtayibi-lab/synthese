@@ -477,7 +477,7 @@ function push(kind,r){
       const snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),ctrl:{...(S.ctrl||{})},sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:now};
       fetch(`${fb}/${fp}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).then(()=>setSy("ok_fb")).catch(()=>setSy("off"));
     }
-  },250);
+  },80);
 }
 const isEd=()=>{const ae=document.activeElement;return Boolean(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&(($("m")&&$("m").contains&&$("m").contains(ae))||($("fbm")&&$("fbm").contains&&$("fbm").contains(ae))))};
 
@@ -1321,7 +1321,7 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>setView(b.datas
 $("m").addEventListener("click",e=>{const t=e.target.closest("[data-u],[data-okall],[data-unpdp],.v");if(!t)return;if(t.dataset.unpdp){S.pdp=false;save();render();return}if(t.dataset.u){uep=t.dataset.u;render();return}const clrSh=(kind,r,col)=>{const sh=kind==="sa"?({J:"A",K:"B",L:"C"}[col]||S.shift):({E:"A",F:"B",G:"C"}[col]||S.shift);const ks=kind==="sa"?["M","N","O","Q","R"]:["H","J","K"];ks.forEach(x=>setShField(kind,r,sh,x,""))};
 if(t.dataset.okall){const kind=t.dataset.okall,isS=kind==="sa",src=isS?DATA.sa:DATA.re,cs=isS?["J","K","L"]:["E","F","G"],lb=shLbls(),act=S.shift==="Tous"?cs:[cs[Math.max(0,lb.indexOf(S.shift))]];const rows=src.filter(r=>r.u===uep&&(!q||(r.g||r.d||"").toLowerCase().includes(q.toLowerCase())||(r.t||r.c||"").toLowerCase().includes(q.toLowerCase())));const hasFilled=rows.some(r=>act.some(c=>(S[kind][r.r]||{})[c]));const runOkAll=()=>{rows.forEach(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});act.forEach(c=>{o[c]="OK";clrSh(kind,r.r,c)});push(kind,r.r)});save();toast(lang==="ar"?"تمت تعبئة الكل بالأخضر ✔":"Tout passé en OK ✔");render()};runOkAll();return}
 const{k,r,c}=t.dataset,lb=shLbls(),cs=k==="sa"?["J","K","L"]:["E","F","G"],o=S[k][r]||(S[k][r]={}),seq=k==="sa"?["","OK","NOK"]:["","OK","NOK","NA"];const curV=o[c]||"";const doStep=()=>{o[c]=seq[(seq.indexOf(curV)+1)%seq.length];if(o[c]!=="NOK")clrSh(k,r,c);const it=(k==="sa"?DATA.sa:DATA.re).find(x=>x.r==r);logAudit({sh:shDisp(lb[cs.indexOf(c)]||S.shift),lbl:(it?it.u+" · "+(it.g||it.c):"#"+r),val:o[c]||"—"});save();push(k,r);render()};doStep()});
-$("m").addEventListener("input",e=>{const t=e.target;if(t.id==="q"){q=t.value;const p=t.selectionStart;render();const n=$("q");n.focus();n.setSelectionRange(p,p);return}if(!t.dataset.c)return;const sh=t.dataset.sh||(S.shift==="Tous"?shLbls()[0]:S.shift);setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);try{localStorage.setItem(MODS[mod].key,JSON.stringify(STATES[mod]))}catch(ex){}clearTimeout(t._t);t._t=setTimeout(()=>{save();push(t.dataset.k,t.dataset.r)},700)});
+$("m").addEventListener("input",e=>{const t=e.target;if(t.id==="q"){q=t.value;const p=t.selectionStart;render();const n=$("q");n.focus();n.setSelectionRange(p,p);return}if(!t.dataset.c)return;const sh=t.dataset.sh||(S.shift==="Tous"?shLbls()[0]:S.shift);setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);try{localStorage.setItem(MODS[mod].key,JSON.stringify(STATES[mod]))}catch(ex){}clearTimeout(t._t);t._t=setTimeout(()=>{save();push(t.dataset.k,t.dataset.r)},350)});
 $("m").addEventListener("focusout",()=>{setTimeout(()=>{if(window._needRender&&!isEd()){window._needRender=false;render()}},180)});
 $("m").addEventListener("change",e=>{const t=e.target;if(t.tagName==="SELECT"&&t.dataset.ctrlSh){const sh=t.dataset.ctrlSh;if(!S.ctrl)S.ctrl={};S.ctrl[sh]=t.value;logAudit({sh:shDisp(sh),lbl:"Contrôleur · "+S.date,val:t.value||"—"});save();if(typeof sbUpsert==="function"&&typeof isSb==="function"&&isSb()){const fp=mod==="f2"?"f2":"p21";sbUpsert(`${fp}_hist_${S.date}_${sh}`,buildShSlice(mod,S,sh,Date.now())).catch(()=>{})}toast((lang==="ar"?"تم حفظ المدقق: ":"Contrôleur enregistré : ")+(t.value||"—"));return}if(t.tagName==="SELECT"&&t.dataset.c){const sh=t.dataset.sh||(S.shift==="Tous"?shLbls()[0]:S.shift);setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);save();push(t.dataset.k,t.dataset.r);if(view==="d")render()}});
 applyLangUI();document.querySelectorAll(".swb").forEach(b=>b.classList.toggle("on",b.dataset.mod===mod));
@@ -1355,7 +1355,11 @@ $("fbs").onclick=()=>{
   $("fbm").classList.remove("on");
   if(isOnlineCfg()){syncNow()}else{setSy("");render()}
 };
-setInterval(()=>{if(isOnlineCfg()&&!document.hidden)pull()},8000);
+const _fastPull=()=>{if(!isOnlineCfg()||document.hidden||window._pullBusy)return;window._pullBusy=true;Promise.resolve(pull()).catch(()=>{}).finally(()=>{window._pullBusy=false})};
+setInterval(_fastPull,2000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)_fastPull()});
+window.addEventListener("focus",_fastPull);
+window.addEventListener("online",_fastPull);
 addEventListener("online",()=>{if(isOnlineCfg())pull()});
 pull();
 const ser=iso=>iso?Math.round((Date.parse(iso+"T00:00:00Z")-Date.UTC(1899,11,30))/864e5):"";
