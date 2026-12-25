@@ -868,14 +868,29 @@ function blankDay(){
 function hasShData(saObj,sh){const col=SC[sh]||"K";return Boolean(saObj&&Object.values(saObj).some(o=>o&&(o[col]==="OK"||o[col]==="NOK")))}
 function copyShFrom(dstSa,dstSr,srcSa,srcSr,sh,resetToOk=false){
   const sc=SC[sh]||"K",rc=RC[sh]||"F";
+  if(resetToOk){
+    DATA.sa.forEach(it=>{
+      const r=it.r,so=(srcSa&&srcSa[r])||null;
+      const d=dstSa[r]||(dstSa[r]={bySh:{}});if(!d.bySh)d.bySh={};
+      d[sc]="OK";
+      d.bySh[sh]=(so&&so.bySh&&so.bySh[sh])?JSON.parse(JSON.stringify(so.bySh[sh])):{};
+    });
+    DATA.re.forEach(it=>{
+      const r=it.r,so=(srcSr&&srcSr[r])||null;
+      const d=dstSr[r]||(dstSr[r]={bySh:{}});if(!d.bySh)d.bySh={};
+      d[rc]="OK";
+      d.bySh[sh]=(so&&so.bySh&&so.bySh[sh])?JSON.parse(JSON.stringify(so.bySh[sh])):{};
+    });
+    return;
+  }
   Object.entries(srcSa||{}).forEach(([r,so])=>{
     if(!so)return;const d=dstSa[r]||(dstSa[r]={bySh:{}});if(!d.bySh)d.bySh={};
-    d[sc]=resetToOk?"OK":(so[sc]||"");
+    d[sc]=so[sc]||"";
     d.bySh[sh]=(so.bySh&&so.bySh[sh])?JSON.parse(JSON.stringify(so.bySh[sh])):{};
   });
   Object.entries(srcSr||{}).forEach(([r,so])=>{
     if(!so)return;const d=dstSr[r]||(dstSr[r]={bySh:{}});if(!d.bySh)d.bySh={};
-    d[rc]=resetToOk?"OK":(so[rc]||"");
+    d[rc]=so[rc]||"";
     d.bySh[sh]=(so.bySh&&so.bySh[sh])?JSON.parse(JSON.stringify(so.bySh[sh])):{};
   });
 }
@@ -888,27 +903,37 @@ function switchDate(nd){
   const nextSa=exists?JSON.parse(JSON.stringify(h.sa)):{};
   const nextSr=exists?JSON.parse(JSON.stringify(h.sr)):{};
   const nextPdp=exists?Boolean(h.pdp):false;
-  let carried=0;
+  const carriedShifts=[];
   if(!nextPdp){
     shLbls().forEach(sh=>{
-      if(!hasShData(nextSa,sh)){
+      if(!hasShData(nextSa,sh)&&!isPastLocked(nd,sh)){
         const pk=prevKeys.find(k=>hasShData(HISTS[mod][k].sa,sh));
-        if(pk){copyShFrom(nextSa,nextSr,HISTS[mod][pk].sa,HISTS[mod][pk].sr,sh,true);carried++;}
-        else if(S.date<nd&&!S.pdp&&hasShData(S.sa,sh)){copyShFrom(nextSa,nextSr,S.sa,S.sr,sh,true);carried++;}
+        if(pk){copyShFrom(nextSa,nextSr,HISTS[mod][pk].sa,HISTS[mod][pk].sr,sh,true);carriedShifts.push(sh);}
+        else if(S.date<nd&&!S.pdp&&hasShData(S.sa,sh)){copyShFrom(nextSa,nextSr,S.sa,S.sr,sh,true);carriedShifts.push(sh);}
+        else{copyShFrom(nextSa,nextSr,{},{},sh,true);carriedShifts.push(sh);}
       }
     });
   }
   S.date=nd;$("dt").value=nd;
   S.sa=nextSa;S.sr=nextSr;S.pdp=nextPdp;S.ctrl=(exists&&h.ctrl)?{...h.ctrl}:{};
-  if(carried&&!exists)toast((lang==="ar"?"يوم جديد (تم ضبط الكل OK مع حفظ خطط العمل والمسؤولين مخفية حتى تحديد NOK): ":"Nouveau jour (tout passé en OK — plans et pilotes conservés, masqués jusqu'à NOK) : ")+nd);
-  else if(carried)toast((lang==="ar"?"تم فتح يوم "+nd+" (الفرق الفارغة مضبوطة على OK مع حفظ خطط العمل مخفية حتى NOK)":"Jour "+nd+" (équipes vides passées en OK — plans/pilotes conservés, masqués jusqu'à NOK)"));
+  const carried=carriedShifts.length;
+  if(carried&&!exists)toast((lang==="ar"?"يوم جديد — جميع الفرق (A/B/N) ضُبطت على OK مع حفظ خطط العمل والمسؤولين مخفية حتى NOK: ":"Nouveau jour — toutes les équipes (A/B/N) passées en OK (plans/pilotes conservés, masqués jusqu'à NOK) : ")+nd);
+  else if(carried)toast((lang==="ar"?"تم فتح يوم "+nd+" — تم ضبط الفرق الفارغة ("+carriedShifts.map(shDisp).join("/")+") على OK":"Jour "+nd+" — équipes vides ("+carriedShifts.map(shDisp).join("/")+") passées en OK"));
   else toast((lang==="ar"?"تم فتح أرشيف يوم ":"Archive du ")+nd+(S.pdp?" (PDP)":""));
-  save();render();
+  save();
+  // Push ALL carried-over teams (not only activeShifts) to Supabase so A, B, and N all receive the OK initialization
+  if(carried&&sbUrl&&sbKey){
+    const now=Date.now(),fp=MODS[mod].fb;
+    const extraRows=carriedShifts.map(sh=>({id:`${fp}_hist_${S.date}_${sh}`,data:buildShSlice(mod,S,sh,now),updated_at:new Date().toISOString()}));
+    fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(extraRows)}).catch(()=>{});
+  }
+  render();
 }
 function isoWeekInfo(ds){const d=new Date((ds||S.date)+"T12:00:00");if(isNaN(d))return{sem:K3_ARCH.sem,dayIdx:0,dates:[]};const day=(d.getDay()+6)%7;const mon=new Date(d);mon.setDate(d.getDate()-day);const dates=[];for(let i=0;i<7;i++){const x=new Date(mon);x.setDate(mon.getDate()+i);dates.push(x.toISOString().slice(0,10))}const thu=new Date(d);thu.setDate(d.getDate()+3-day);const yStart=new Date(thu.getFullYear(),0,1);const wn=Math.ceil((((thu-yStart)/86400000)+1)/7);return{sem:"S"+String(wn).padStart(2,"0"),dayIdx:day,dates}}
 const toast=m=>{const e=document.createElement("div");e.className="t";e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)};
 const shLbls=()=>mod==="f2"?["A","B","C"]:["A","B","N"];
 const shDisp=sh=>(mod==="f2"&&sh==="C")?"N":sh;
+const normSh=sh=>(mod==="f2"&&sh==="N")?"C":sh;
 const CTRL_BY_SH={A:["RIDA"],B:["LATIFA","KAOUTAR","CHIHAB"],C:["ABDELADIM"],N:["ABDELADIM"]};
 const getCtrlOpts=sh=>CTRL_BY_SH[sh]||["ABDELADIM","LATIFA","KAOUTAR","RIDA","CHIHAB"];
 const getCtrlVal=sh=>{if(!S.ctrl)S.ctrl={};const opts=getCtrlOpts(sh);if(S.ctrl[sh]&&opts.includes(S.ctrl[sh]))return S.ctrl[sh];return opts.length===1?opts[0]:""};
@@ -1547,7 +1572,7 @@ const head=t=>{const a=rt(agg(r=>r.u===uep&&r.t===t)),n=DATA.sa.filter(r=>r.u===
 function list(kind){const isS=kind==="sa",src=isS?DATA.sa:DATA.re,cs=isS?["J","K","L"]:["E","F","G"],lb=shLbls();
 const rows=src.filter(r=>r.u===uep&&(!q||(r.g||r.d||"").toLowerCase().includes(q.toLowerCase())||(r.t||r.c||"").toLowerCase().includes(q.toLowerCase())));
 if(isS)rows.sort((a,b)=>ti(a.t)-ti(b.t));let pv=null;
-return`${pastLockBar()}${(S.pdp?`<div class="pdp-ban"><span>⏸️ <b>PDP</b> — ${lang==="ar"?"لا يوجد إنتاج في هذا اليوم":"Pas de production ce jour"} (${esc(S.date)})</span><button type="button" class="bsm" data-unpdp="1">${lang==="ar"?"إلغاء PDP":"Annuler PDP"}</button></div>`:"")}<div class="chips">${DATA.uep.map(u=>`<button class="chip ${u===uep?"on":""}" data-u="${esc(u)}">${esc(u)}</button>`).join("")}</div><input id="q" placeholder="${T("search")}" value="${esc(q)}" style="width:100%;margin-bottom:8px">${isPastLocked(S.date)?"":(S.shift==="Tous"?`<div class="pdp-ban" style="background:rgba(59,130,246,.1);border-color:rgba(59,130,246,.45)"><span>🔒 ${lang==="ar"?"وضع العرض فقط — اختر فريقك (A أو B أو N) من الأعلى لإدخال أو تعديل البيانات":"Mode lecture seule — sélectionnez votre équipe (A, B ou N) en haut pour saisir ou modifier"}</span></div>`:`<button type="button" class="okall" data-okall="${kind}">✅ ${lang==="ar"?"تعبئة الكل بالأخضر (OK)":"Tout mettre en OK"} · ${esc(uep)} (${esc(shDisp(S.shift))})</button>`)}`+rows.map(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});const act=S.shift==="Tous"?cs:[cs[Math.max(0,lb.indexOf(S.shift))]];
+return`${pastLockBar()}${(S.pdp?`<div class="pdp-ban"><span>⏸️ <b>PDP</b> — ${lang==="ar"?"لا يوجد إنتاج في هذا اليوم":"Pas de production ce jour"} (${esc(S.date)})</span><button type="button" class="bsm" data-unpdp="1">${lang==="ar"?"إلغاء PDP":"Annuler PDP"}</button></div>`:"")}<div class="chips">${DATA.uep.map(u=>`<button class="chip ${u===uep?"on":""}" data-u="${esc(u)}">${esc(u)}</button>`).join("")}</div><input id="q" placeholder="${T("search")}" value="${esc(q)}" style="width:100%;margin-bottom:8px">${isPastLocked(S.date)?"":(S.shift==="Tous"?`<div class="pdp-ban" style="background:rgba(59,130,246,.1);border-color:rgba(59,130,246,.45)"><span>🔒 ${lang==="ar"?"وضع العرض فقط — اختر فريقك (A أو B أو N) من الأعلى لإدخال أو تعديل البيانات":"Mode lecture seule — sélectionnez votre équipe (A, B ou N) en haut pour saisir ou modifier"}</span></div>`:`<button type="button" class="okall" data-okall="${kind}">✅ ${lang==="ar"?"تعبئة الكل بالأخضر (OK)":"Tout mettre en OK"} · ${esc(uep)} (${esc(shDisp(S.shift))})</button>`)}`+rows.map(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});const act=S.shift==="Tous"?cs:[cs[Math.max(0,lb.indexOf(normSh(S.shift)))]];
 const koSh=lb.filter((sh,idx)=>act.includes(cs[idx])&&o[cs[idx]]==="NOK");
 const hd=isS&&r.t!==pv?(pv=r.t,head(r.t)):"";return hd+`<div class="card it"><h4>${esc(isS?r.g:r.c)}</h4><div class="m">${isS?`${esc(r.t)} · ${esc(r.d)} ${r.c?"· ⚠ "+esc(r.c):""} · ${esc(r.o)}${r.s?" · Spec: "+esc(r.s):""}`:esc(r.d)}</div><div class="bt">${cs.map((c,i)=>`<span>${shDisp(lb[i])}</span><button class="v ${o[c]||""} ${act.includes(c)?"":"dim"}" ${act.includes(c)&&S.shift!=="Tous"&&!isPastLocked(S.date)?"":"disabled"} title="${act.includes(c)&&S.shift!=="Tous"&&!isPastLocked(S.date)?"":(lang==="ar"?"مقفل":"Verrouillé")}" data-k="${kind}" data-r="${r.r}" data-c="${c}">${o[c]||"—"}</button>`).join("")}</div>${koSh.map(sh=>fields(kind,r.r,getShFields(kind,r.r,sh),r.m,r,sh)).join("")}</div>`}).join("")||`<div class='card'>${T("nores")}</div>`}
 async function syncNow(){
@@ -1831,7 +1856,7 @@ async function setLang(next){
   if(autoTr){await translateStateFields(lang)}
   render();
 }
-function switchMod(next){if(!MODS[next]||next===mod)return;mod=next;try{localStorage.setItem("synthese_mod",mod)}catch(e){}DATA=MODS[mod].data;S=STATES[mod];uep=DATA.uep[0];q="";applyLangUI();$("dt").value=S.date;$("sh").value=S.shift;document.querySelectorAll(".swb").forEach(b=>b.classList.toggle("on",b.dataset.mod===mod));pull();render();scrollTo(0,0)}
+function switchMod(next){if(!MODS[next]||next===mod)return;mod=next;try{localStorage.setItem("synthese_mod",mod)}catch(e){}DATA=MODS[mod].data;S=STATES[mod];uep=DATA.uep[0];q="";applyLangUI();$("dt").value=S.date;$("sh").value=shDisp(S.shift);document.querySelectorAll(".swb").forEach(b=>b.classList.toggle("on",b.dataset.mod===mod));pull();render();scrollTo(0,0)}
 function paintHdrCtrl(){
   const el=$("hdr_ctrl");if(!el)return;
   if(S.shift==="Tous"){
@@ -1892,15 +1917,15 @@ $("codm").onclick=e=>{if(e.target===$("codm"))_codClose()};
 $("codi").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();_codSubmit()}else if(e.key==="Escape")_codClose()};
 $("rsc").onclick=()=>$("rsm").classList.remove("on");
 $("rsm").onclick=e=>{if(e.target===$("rsm"))$("rsm").classList.remove("on")};
-$("rso").onclick=()=>{$("rsm").classList.remove("on");askCode(lang==="ar"?"🔒 تأكيد إعادة التعيين":"🔒 Confirmer la réinitialisation",lang==="ar"?"أدخل الرمز السري لمسح بيانات هذا القسم واستعادة الوضع الافتراضي.":"Entrez le code secret pour effacer les données locales de cette synthèse.",()=>{try{localStorage.removeItem(MODS[mod].key)}catch(e){}STATES[mod]=loadState(MODS[mod]);S=STATES[mod];$("dt").value=S.date;$("sh").value=S.shift;toast(T("rst_done"));render()})};
+$("rso").onclick=()=>{$("rsm").classList.remove("on");askCode(lang==="ar"?"🔒 تأكيد إعادة التعيين":"🔒 Confirmer la réinitialisation",lang==="ar"?"أدخل الرمز السري لمسح بيانات هذا القسم واستعادة الوضع الافتراضي.":"Entrez le code secret pour effacer les données locales de cette synthèse.",()=>{try{localStorage.removeItem(MODS[mod].key)}catch(e){}STATES[mod]=loadState(MODS[mod]);S=STATES[mod];$("dt").value=S.date;$("sh").value=shDisp(S.shift);toast(T("rst_done"));render()})};
 document.querySelectorAll(".swb").forEach(b=>b.onclick=()=>switchMod(b.dataset.mod));
 let prevView=view!=="p"?view:"d";
 function setView(v){view=v;try{localStorage.setItem("synthese_view",v)}catch(e){}if(v!=="p")prevView=v;document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));$("setb").classList.toggle("on",v==="p");render();scrollTo(0,0)}
 $("setb").onclick=()=>setView(view==="p"?prevView:"p");
 document.querySelectorAll("nav button").forEach(b=>{b.classList.toggle("on",b.dataset.v===view);b.onclick=()=>setView(b.dataset.v)});if(view==="p")$("setb").classList.add("on");
 $("m").addEventListener("click",e=>{const t=e.target.closest("[data-u],[data-okall],[data-unpdp],[data-unlock-day],[data-lock-day],.v");if(!t)return;if(t.dataset.unlockDay){askCode(lang==="ar"?"🔒 فتح تعديل الأرشيف":"🔒 Déverrouiller l'archive",lang==="ar"?`أدخل الرمز السري للسماح بتعديل بيانات يوم ${S.date}.`:`Entrez le code secret pour modifier le jour ${S.date}.`,()=>{_unlockedDates.add(S.date);toast(lang==="ar"?"تم فتح التعديل مؤقتاً لهذا اليوم":"Archive déverrouillée temporairement");render()});return}if(t.dataset.lockDay){_unlockedDates.delete(S.date);toast(lang==="ar"?"تمت إعادة قفل هذا اليوم":"Archive reverrouillée");render();return}if(t.dataset.unpdp){if(isPastLocked(S.date)){askCode(lang==="ar"?"🔒 يوم ماضٍ مقفل":"🔒 Jour passé verrouillé",lang==="ar"?"أدخل الرمز السري لإلغاء PDP لهذا اليوم الماضي.":"Entrez le code secret pour annuler PDP sur ce jour passé.",()=>{_unlockedDates.add(S.date);S.pdp=false;save();render()});return}S.pdp=false;save();render();return}if(t.dataset.u){uep=t.dataset.u;try{localStorage.setItem("synthese_uep_"+mod,uep)}catch(e){}render();return}const clrSh=(kind,r,col)=>{const sh=kind==="sa"?({J:"A",K:"B",L:"C"}[col]||S.shift):({E:"A",F:"B",G:"C"}[col]||S.shift);const ks=kind==="sa"?["M","N","O","Q","R"]:["H","J","K"];ks.forEach(x=>setShField(kind,r,sh,x,""))};
-if(t.dataset.okall){if(isPastLocked(S.date)){toast(lang==="ar"?"هذا اليوم مقفل — أدخل الرمز السري أولاً":"Jour verrouillé — entrez le code secret");return}if(S.shift==="Tous"){toast(lang==="ar"?"اختر فريقك أولاً (A أو B أو N)":"Sélectionnez d'abord votre équipe (A, B ou N)");return}const kind=t.dataset.okall,isS=kind==="sa",src=isS?DATA.sa:DATA.re,cs=isS?["J","K","L"]:["E","F","G"],lb=shLbls(),act=[cs[Math.max(0,lb.indexOf(S.shift))]];const rows=src.filter(r=>r.u===uep&&(!q||(r.g||r.d||"").toLowerCase().includes(q.toLowerCase())||(r.t||r.c||"").toLowerCase().includes(q.toLowerCase())));rows.forEach(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});act.forEach(c=>{o[c]="OK";clrSh(kind,r.r,c)});push(kind,r.r)});save();toast(lang==="ar"?"تمت تعبئة الكل بالأخضر ✔":"Tout passé en OK ✔");render();return}
-const{k,r,c}=t.dataset,lb=shLbls(),cs=k==="sa"?["J","K","L"]:["E","F","G"];if(isPastLocked(S.date)){toast(lang==="ar"?"هذا اليوم مقفل — أدخل الرمز السري أولاً":"Jour verrouillé — entrez le code secret");return}if(S.shift==="Tous"){toast(lang==="ar"?"اختر فريقك أولاً (A أو B أو N) للتعديل":"Sélectionnez votre équipe (A, B ou N) pour modifier");return}const actCol=cs[Math.max(0,lb.indexOf(S.shift))];if(c!==actCol){toast(lang==="ar"?`هذا الحقل خاص بالفريق ${shDisp(lb[cs.indexOf(c)])} ولا يمكنك تغييره`:`Verrouillé : réservé à l'équipe ${shDisp(lb[cs.indexOf(c)])}`);return}const o=S[k][r]||(S[k][r]={}),seq=k==="sa"?["","OK","NOK"]:["","OK","NOK","NA"];const curV=o[c]||"";o[c]=seq[(seq.indexOf(curV)+1)%seq.length];if(o[c]!=="NOK")clrSh(k,r,c);const it=(k==="sa"?DATA.sa:DATA.re).find(x=>x.r==r);logAudit({sh:shDisp(lb[cs.indexOf(c)]||S.shift),lbl:(it?it.u+" · "+(it.g||it.c):"#"+r),val:o[c]||"—"});save();push(k,r);render()});
+if(t.dataset.okall){if(isPastLocked(S.date)){toast(lang==="ar"?"هذا اليوم مقفل — أدخل الرمز السري أولاً":"Jour verrouillé — entrez le code secret");return}if(S.shift==="Tous"){toast(lang==="ar"?"اختر فريقك أولاً (A أو B أو N)":"Sélectionnez d'abord votre équipe (A, B ou N)");return}const kind=t.dataset.okall,isS=kind==="sa",src=isS?DATA.sa:DATA.re,cs=isS?["J","K","L"]:["E","F","G"],lb=shLbls(),act=[cs[Math.max(0,lb.indexOf(normSh(S.shift)))]];const rows=src.filter(r=>r.u===uep&&(!q||(r.g||r.d||"").toLowerCase().includes(q.toLowerCase())||(r.t||r.c||"").toLowerCase().includes(q.toLowerCase())));rows.forEach(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});act.forEach(c=>{o[c]="OK";clrSh(kind,r.r,c)});push(kind,r.r)});save();toast(lang==="ar"?"تمت تعبئة الكل بالأخضر ✔":"Tout passé en OK ✔");render();return}
+const{k,r,c}=t.dataset,lb=shLbls(),cs=k==="sa"?["J","K","L"]:["E","F","G"];if(isPastLocked(S.date)){toast(lang==="ar"?"هذا اليوم مقفل — أدخل الرمز السري أولاً":"Jour verrouillé — entrez le code secret");return}if(S.shift==="Tous"){toast(lang==="ar"?"اختر فريقك أولاً (A أو B أو N) للتعديل":"Sélectionnez votre équipe (A, B ou N) pour modifier");return}const actCol=cs[Math.max(0,lb.indexOf(normSh(S.shift)))];if(c!==actCol){toast(lang==="ar"?`هذا الحقل خاص بالفريق ${shDisp(lb[cs.indexOf(c)])} ولا يمكنك تغييره`:`Verrouillé : réservé à l'équipe ${shDisp(lb[cs.indexOf(c)])}`);return}const o=S[k][r]||(S[k][r]={}),seq=k==="sa"?["","OK","NOK"]:["","OK","NOK","NA"];const curV=o[c]||"";o[c]=seq[(seq.indexOf(curV)+1)%seq.length];if(o[c]!=="NOK")clrSh(k,r,c);const it=(k==="sa"?DATA.sa:DATA.re).find(x=>x.r==r);logAudit({sh:shDisp(lb[cs.indexOf(c)]||S.shift),lbl:(it?it.u+" · "+(it.g||it.c):"#"+r),val:o[c]||"—"});save();push(k,r);render()});
 $("m").addEventListener("input",e=>{const t=e.target;if(t.id==="q"){q=t.value;const p=t.selectionStart;render();const n=$("q");n.focus();n.setSelectionRange(p,p);return}if(!t.dataset.c)return;if(isPastLocked(S.date)||S.shift==="Tous"||(t.dataset.sh&&t.dataset.sh!==S.shift))return;const sh=t.dataset.sh||S.shift;setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);try{localStorage.setItem(MODS[mod].key,JSON.stringify(STATES[mod]))}catch(ex){}clearTimeout(t._t);t._t=setTimeout(()=>{save();push(t.dataset.k,t.dataset.r)},350)});
 $("m").addEventListener("focusout",()=>{setTimeout(()=>{if(window._needRender&&!isEd()){window._needRender=false;render()}},180)});
 $("m").addEventListener("change",e=>{const t=e.target;if(t.tagName==="SELECT"&&t.dataset.ctrlSh){const sh=t.dataset.ctrlSh;if(isPastLocked(S.date)||S.shift==="Tous"||sh!==S.shift)return;if(!S.ctrl)S.ctrl={};S.ctrl[sh]=t.value;logAudit({sh:shDisp(sh),lbl:"Contrôleur · "+S.date,val:t.value||"—"});save();if(typeof sbUpsert==="function"&&typeof isSb==="function"&&isSb()){const fp=mod==="f2"?"f2":"p21";sbUpsert(`${fp}_hist_${S.date}_${sh}`,buildShSlice(mod,S,sh,Date.now())).catch(()=>{})}if(typeof paintHdrCtrl==="function")paintHdrCtrl();if(typeof syncTopCtrlSelect==="function")syncTopCtrlSelect();if(typeof syncTopCtrlSelect==="function")syncTopCtrlSelect();toast((lang==="ar"?"تم حفظ المدقق: ":"Contrôleur enregistré : ")+(t.value||"—"));return}if(t.tagName==="SELECT"&&t.dataset.c){if(isPastLocked(S.date)||S.shift==="Tous"||(t.dataset.sh&&t.dataset.sh!==S.shift))return;const sh=t.dataset.sh||S.shift;setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);save();push(t.dataset.k,t.dataset.r);if(view==="d")render()}});
@@ -1924,7 +1949,7 @@ function syncTopCtrlSelect(){
   sel.value=v;
 }
 
-$("dt").value=S.date;$("sh").value=S.shift;$("dt").onchange=()=>switchDate($("dt").value);$("sh").onchange=()=>{S.shift=$("sh").value;save();render()};
+if(mod==="f2"&&S.shift==="N")S.shift="C";$("dt").value=S.date;$("sh").value=shDisp(S.shift);$("dt").onchange=()=>switchDate($("dt").value);$("sh").onchange=()=>{S.shift=normSh($("sh").value);save();render()};
 if($("hdr_ctrl_sel")){
   $("hdr_ctrl_sel").onchange=e=>{
     const sh=S.shift;
