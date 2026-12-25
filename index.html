@@ -542,6 +542,19 @@ nav button.on::before{
   box-shadow:0 10px 28px rgba(0,0,0,.35);
   max-width:90vw;text-align:center;
 }
+@keyframes archPulse{
+  0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(220,38,38,.45)}
+  50%{opacity:.45;box-shadow:0 0 14px 2px rgba(220,38,38,.28)}
+}
+.arch-lock-ban{
+  background:rgba(220,38,38,.12)!important;
+  border:1.5px solid #dc2626!important;
+  color:#dc2626!important;
+  animation:archPulse 1.25s ease-in-out infinite;
+}
+:root[data-theme=dark] .arch-lock-ban{color:#f87171!important;border-color:#ef4444!important;background:rgba(239,68,68,.16)!important}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .arch-lock-ban{color:#f87171!important;border-color:#ef4444!important;background:rgba(239,68,68,.16)!important}}
+.arch-lock-txt{font-weight:900;letter-spacing:.2px}
 </style></head><body>
 <div id="rsm" class="md" role="dialog" aria-modal="true"><div class="mdb"><h4 id="rsmt">⚠️ Réinitialiser</h4><div class="m" id="rsmb">Effacer les modifications locales de cette synthèse et restaurer les données par défaut ?</div><div class="mdr"><button type="button" class="mdc" id="rsc">Annuler</button><button type="button" class="mds" style="background:var(--ko)" id="rso">Confirmer</button></div></div></div>
 <div id="codm" class="md" role="dialog" aria-modal="true"><div class="mdb"><h4 id="codmt">🔒 Code de sécurité</h4><div class="m" id="codmb">Entrez le code secret pour confirmer cette action.</div><input id="codi" type="password" autocomplete="off" inputmode="text" placeholder="Code secret"><div id="coderr" class="m" style="color:var(--ko);font-weight:700;min-height:16px;margin-top:2px"></div><div class="mdr"><button type="button" class="mdc" id="codc">Annuler</button><button type="button" class="mds" style="background:var(--gr-ko)" id="codo">Confirmer</button></div></div></div>
@@ -857,6 +870,12 @@ const shDisp=sh=>(mod==="f2"&&sh==="C")?"N":sh;
 const CTRL_BY_SH={A:["RIDA"],B:["LATIFA","KAOUTAR","CHIHAB"],C:["ABDELADIM"],N:["ABDELADIM"]};
 const getCtrlOpts=sh=>CTRL_BY_SH[sh]||["ABDELADIM","LATIFA","KAOUTAR","RIDA","CHIHAB"];
 const getCtrlVal=sh=>{if(!S.ctrl)S.ctrl={};const opts=getCtrlOpts(sh);if(S.ctrl[sh]&&opts.includes(S.ctrl[sh]))return S.ctrl[sh];return opts.length===1?opts[0]:""};
+const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const _unlockedDates=new Set();
+const isNightShift=sh=>sh==="C"||sh==="N";
+const lockCutoffMs=(dt,sh)=>{const p=String(dt||"").split("-").map(Number);if(p.length!==3||p.some(isNaN))return 0;const n=isNightShift(sh);return new Date(p[0],p[1]-1,p[2]+1,n?7:0,n?30:0,0,0).getTime()};
+const isPastLocked=(dt,sh)=>{if(!dt||_unlockedDates.has(dt))return false;const u=sh===undefined?S.shift:sh;if(u==="Tous")return dt<todayStr();return Date.now()>=lockCutoffMs(dt,u)};
+const pastLockBar=()=>{const dt=S.date;if(!dt)return"";if(dt<todayStr()&&isNightShift(S.shift)&&!isPastLocked(dt)&&!_unlockedDates.has(dt))return`<div class="pdp-ban" style="background:rgba(59,130,246,.1);border-color:rgba(59,130,246,.45)"><span>🌙 <b>${lang==="ar"?"فريق N":"Équipe N"}</b> (${esc(dt)}) — ${lang==="ar"?"التعديل متاح حتى الساعة 07:30 صباحاً قبل قفل الأرشيف":"Saisie ouverte jusqu'à 07h30 avant verrouillage"}</span></div>`;if(!isPastLocked(dt)&&!_unlockedDates.has(dt))return"";if(isPastLocked(dt))return`<div class="pdp-ban arch-lock-ban"><span class="arch-lock-txt">🔒 ${lang==="ar"?"الأرشيف محمي لا يمكن التعديل عليه":"Archive protégée — modification impossible"} (${esc(dt)})</span><button type="button" class="bsm" style="border-color:#dc2626;color:#dc2626;background:var(--sf);animation:none" data-unlock-day="1">🔓 ${lang==="ar"?"فتح التعديل":"Déverrouiller"}</button></div>`;return`<div class="pdp-ban" style="background:rgba(22,163,74,.1);border-color:rgba(22,163,74,.45)"><span>🔓 ${lang==="ar"?"تم فتح تعديل أرشيف يوم":"Archive déverrouillée"} <b>${esc(dt)}</b> ${lang==="ar"?"مؤقتاً":"temporairement"}</span><button type="button" class="bsm" data-lock-day="1">🔒 ${lang==="ar"?"إعادة القفل":"Reverrouiller"}</button></div>`};
 function ctrlBar(editable){
   if(!S.ctrl)S.ctrl={};
   const shs=activeShifts(),isAr=lang==="ar",lbl=isAr?"👤 المدقق (Contrôleur)":"👤 Contrôleur";
@@ -867,7 +886,7 @@ function ctrlBar(editable){
       if(opts.length===1){
         return`<span style="display:inline-flex;align-items:center;gap:4px">${tag}<span style="padding:4px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:12px;font-weight:700">${esc(opts[0])}</span></span>`;
       }
-      return`<label style="display:inline-flex;align-items:center;gap:4px">${tag}<select ${S.shift==="Tous"||sh!==S.shift?"disabled":""} data-ctrl-sh="${esc(sh)}" style="padding:5px 8px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:12px;font-weight:600"><option value="">—</option>${opts.map(n=>`<option value="${n}"${v===n?" selected":""}>${n}</option>`).join("")}</select></label>`;
+      return`<label style="display:inline-flex;align-items:center;gap:4px">${tag}<select ${S.shift==="Tous"||sh!==S.shift||isPastLocked(S.date,sh)?"disabled":""} data-ctrl-sh="${esc(sh)}" style="padding:5px 8px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:12px;font-weight:600"><option value="">—</option>${opts.map(n=>`<option value="${n}"${v===n?" selected":""}>${n}</option>`).join("")}</select></label>`;
     }).join(" ");
     return`<div class="card" style="padding:8px 10px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px"><span style="font-size:12px;font-weight:700">${lbl} · ${esc(S.date)}</span><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${sels}</div></div>`;
   }
@@ -1006,13 +1025,16 @@ async function pull(force){
 function mat(rows,cols_,f,tot){return`<div class="sc"><table><tr><th>UEP</th>${cols_.map(c=>`<th>${esc(c)}</th>`).join("")}</tr>${rows.map(u=>`<tr><td>${esc(u)}</td>${cols_.map(c=>{const a=f(u,c);return`<td class="${cls(a)}">${pc(a)}</td>`}).join("")}</tr>`).join("")}<tr><td>Total</td>${cols_.map(c=>{const a=tot(c);return`<td class="${cls(a)}"><b>${pc(a)}</b></td>`}).join("")}</tr></table></div>`}
 function chBtn(){return`<div class="ch-bar"><button type="button" class="ch-dl" onclick="dlChart(this)">📸 ${lang==="ar"?"تحميل صورة":"Télécharger PNG"}</button></div>`}
 const XL_PAL=["#1f77b4","#ff7f0e","#2ca02c","#d62728","#9467bd","#8c564b","#e377c2","#7f7f7f","#bcbd22","#17becf","#0ea5e9","#f43f5e","#10b981","#a855f7","#ec4899","#f97316","#14b8a6","#eab308"];
-const UEP_COL={"ARMA":"#0096ff","CDC D":"#ffbe0b","CDC G":"#00d68f","MEF":"#ff5c77","OUV":"#9b5de5","PFS":"#6c7a89","UAR":"#ff6ec7","TABCO":"#4cc9f0","UAV":"#8ac926","AT6":"#00e5ff","Berceau":"#00e5ff"};
+const UEP_COL={"ARMA":"#1f77b4","CDC D":"#ff7f0e","CDC G":"#2ca02c","MEF":"#d62728","OUV":"#9467bd","PFS":"#8c564b","UAR":"#e377c2","TABCO":"#7f7f7f","UAV":"#bcbd22","AT6":"#17becf","Berceau":"#17becf"};
 const TECH_COL={"Arc MIG / MAG":"#1f77b4","Soudage Laser":"#ff7f0e","Encollage":"#2ca02c","Encollage structural manuel (tirets)":"#d62728","IG":"#9467bd","Vis, Axes & Ecrous soudés":"#8c564b","ASPECT":"#e377c2","PtSE":"#7f7f7f","Arc tiré":"#bcbd22","Arc Tiré":"#bcbd22","Marquage VIN":"#17becf","Rivetage Aveugle":"#0ea5e9","Rivetage Ail":"#0ea5e9","Sertissage ecrous & vis":"#f43f5e","Vissage":"#10b981","Sertissage Lame & Robotisé":"#a855f7","Cloison":"#f97316","PO":"#eab308","Clinchage":"#14b8a6","REP (Berceau)":"#ec4899"};
+const _hashCol=(s)=>{let h=0;const str=String(s||"");for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))>>>0;return XL_PAL[h%XL_PAL.length]};
+const getUepCol=u=>UEP_COL[u]||_hashCol("U:"+u);
+const getTechCol=t=>TECH_COL[t]||_hashCol("T:"+t);
 function svgStackedLine(cats,series,title){
   // series: [{name, vals:[...]}]
   const W=620,pl=36,pr=16,pt=34,ph=150,pbBase=36;
   const active=series.filter(s=>s.vals.some(v=>v>0));
-  const legItems=series.map((s,idx)=>({name:s.name,color:s.color||XL_PAL[idx%XL_PAL.length]}));
+  const legItems=series.map((s,idx)=>({name:s.name,color:s.color||XL_PAL[idx%XL_PAL.length],uCol:s.uCol||""}));
   const perRow=cats.length>8?5:6;
   const legRows=Math.ceil((legItems.length+1)/perRow);
   const H=pt+ph+pbBase+legRows*16+10;
@@ -1037,8 +1059,17 @@ function svgStackedLine(cats,series,title){
       const val=s.vals[ci]||0;
       if(val<=0)return;
       const h=(val/mx)*ph,y=yCur-h,col=s.color||XL_PAL[si%XL_PAL.length];
-      bars+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${col}"/>`;
-      if(h>=10)bars+=`<text x="${cx.toFixed(1)}" y="${(y+h/2+3.5).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#0f172a">${val}</text>`;
+      bars+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${col}" stroke="#ffffff" stroke-width="0.6"/>`;
+      if(s.uCol){
+        const swStripe=Math.min(7,Math.max(4,w*0.18));
+        bars+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${swStripe.toFixed(1)}" height="${h.toFixed(1)}" fill="${s.uCol}"/>`;
+      }
+      if(h>=7.5){
+        const lblTxt=s.uTag&&w>=28?`${s.uTag}:${val}`:String(val);
+        const fs=s.uTag&&w>=28?7.6:9;
+        const txOff=s.uCol?Math.min(3.5,w*0.09):0;
+        bars+=`<text x="${(cx+txOff).toFixed(1)}" y="${(y+h/2+3).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#000000">${lblTxt}</text>`;
+      }
       yCur=y;
     });
     const tot=tots[ci],ty=pt+ph-(tot/mx)*ph;
@@ -1047,7 +1078,7 @@ function svgStackedLine(cats,series,title){
     bars+=`<text x="${cx.toFixed(1)}" y="${pt+ph+14}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">${esc(short)}</text>`;
   });
   const linePts=pts.map(p=>`${p.cx.toFixed(1)},${p.ty.toFixed(1)}`).join(" ");
-  let line=`<polyline fill="none" stroke="#0f5266" stroke-width="1.8" points="${linePts}"/>`;
+  let line=`<polyline fill="none" stroke="#0f5266" stroke-width="2.2" points="${linePts}"/>`;
   pts.forEach(p=>{
     line+=`<circle cx="${p.cx.toFixed(1)}" cy="${p.ty.toFixed(1)}" r="2.8" fill="#0f5266"/>`;
     if(p.tot>0)line+=`<text x="${p.cx.toFixed(1)}" y="${(p.ty-6).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a">${p.tot}</text>`;
@@ -1062,7 +1093,7 @@ function svgStackedLine(cats,series,title){
     if(it.isLine){
       leg+=`<line x1="${lx}" y1="${ly+4}" x2="${lx+14}" y2="${ly+4}" stroke="${it.color}" stroke-width="2"/><circle cx="${lx+7}" cy="${ly+4}" r="2.5" fill="${it.color}"/><text x="${lx+17}" y="${ly+7.5}" font-size="8.5" font-weight="700" fill="#334155">TOTAL</text>`;
     }else{
-      leg+=`<rect x="${lx}" y="${ly}" width="11" height="7" fill="${it.color}"/><text x="${lx+14}" y="${ly+7}" font-size="8.5" font-weight="600" fill="#334155">${esc(nm)}</text>`;
+      leg+=(it.uCol?`<rect x="${lx}" y="${ly}" width="6" height="8" fill="${it.uCol}"/><rect x="${lx+6}" y="${ly}" width="6" height="8" fill="${it.color}"/>`:`<rect x="${lx}" y="${ly}" width="11" height="7" fill="${it.color}"/>`)+`<text x="${lx+15}" y="${ly+7}" font-size="8.2" font-weight="700" fill="#334155">${esc(nm)}</text>`;
     }
   });
   return`<div class="ch-w" data-chart-title="${esc(title||"Graphique")}"><svg viewBox="0 0 ${W} ${H}" class="ch-s">${g}${bars}${line}${leg}</svg>${chBtn()}</div>`;
@@ -1089,11 +1120,11 @@ function svgPareto(items,title){
     const cy=pt+ph-pct*ph,cx=x+w/2;pts.push(`${cx.toFixed(1)},${cy.toFixed(1)}`);pcts.push(Math.round(pct*100)+"%");
     const short=it.lbl.length>14?it.lbl.slice(0,13)+"…":it.lbl;
     const inBar=h>=18&&Math.abs((y-4)-(cy-7))<12;
-    const vy=inBar?(y+12):(y-4),vCol=inBar?"#ffffff":"#0f172a";
-    return`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(0,h).toFixed(1)}" fill="#1f77b4"/><text x="${cx.toFixed(1)}" y="${vy.toFixed(1)}" text-anchor="middle" font-size="9" font-weight="800" fill="${vCol}">${it.v}</text><text x="${cx.toFixed(1)}" y="${pt+ph+14}" text-anchor="end" font-size="8.2" font-weight="600" fill="#334155" transform="rotate(-30 ${cx.toFixed(1)} ${pt+ph+14})">${esc(short)}</text>`;
+    const vy=inBar?(y+12):(y-4),vCol="#000000";
+    const barCol=it.color||"#1f77b4";const uStripe=it.uCol?`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.min(5,w*0.24).toFixed(1)}" height="${Math.max(0,h).toFixed(1)}" fill="${it.uCol}"/>`:"";return`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(0,h).toFixed(1)}" fill="${barCol}"/>${uStripe}<text x="${cx.toFixed(1)}" y="${vy.toFixed(1)}" text-anchor="middle" font-size="9" font-weight="800" fill="${vCol}">${it.v}</text><text x="${cx.toFixed(1)}" y="${pt+ph+14}" text-anchor="end" font-size="8.2" font-weight="600" fill="#334155" transform="rotate(-30 ${cx.toFixed(1)} ${pt+ph+14})">${esc(short)}</text>`;
   }).join("");
   const line=`<polyline fill="none" stroke="#ff7f0e" stroke-width="2.2" points="${pts.join(" ")}"/>`+pts.map((p,i)=>{const[cx,cy]=p.split(",");return`<circle cx="${cx}" cy="${cy}" r="3" fill="#ff7f0e"/><text x="${cx}" y="${(parseFloat(cy)-7).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="700" fill="#c2410c">${pcts[i]}</text>`}).join("");
-  const leg=`<rect x="220" y="${H-16}" width="12" height="8" fill="#1f77b4"/><text x="236" y="${H-8}" font-size="9.5" font-weight="600" fill="#334155">Nombre de cas</text><line x1="322" y1="${H-12}" x2="338" y2="${H-12}" stroke="#ff7f0e" stroke-width="2.2"/><circle cx="330" cy="${H-12}" r="3" fill="#ff7f0e"/><text x="342" y="${H-8}" font-size="9.5" font-weight="600" fill="#334155">% cumulé</text>`;
+  const leg=`<rect x="206" y="${H-16}" width="6" height="8" fill="#1f77b4"/><rect x="212" y="${H-16}" width="6" height="8" fill="#2ca02c"/><rect x="218" y="${H-16}" width="6" height="8" fill="#d62728"/><text x="230" y="${H-8}" font-size="9.5" font-weight="600" fill="#334155">Nombre de cas (couleur fixe)</text><line x1="322" y1="${H-12}" x2="338" y2="${H-12}" stroke="#ff7f0e" stroke-width="2.2"/><circle cx="330" cy="${H-12}" r="3" fill="#ff7f0e"/><text x="342" y="${H-8}" font-size="9.5" font-weight="600" fill="#334155">% cumulé</text>`;
   return`<div class="ch-w" data-chart-title="${esc(title||"Pareto")}"><svg viewBox="0 0 ${W} ${H}" class="ch-s">${g}${bars}${line}${leg}</svg>${chBtn()}</div>`;
 }
 function svgWrapTxt(s,maxCh){
@@ -1361,8 +1392,8 @@ function k3Dash(a,b,n,op,er){
   ueps.forEach((u,i)=>techs.forEach((t,j)=>{if(matD[i][j]>0)topDay.push({u,t,v:matD[i][j]})}));
   topDay.sort((x,y)=>y.v-x.v);
   const topDayHtml=topDay.slice(0,8).map((x,i)=>`<div class="m"><b>${i+1}. ${esc(x.u)}</b> · ${esc(x.t)} — <b style="color:var(--ko)">${x.v}</b></div>`).join("")||T("none");
-  const topDayChart=topDay.map(x=>({lbl:x.u+" – "+x.t,v:x.v}));
-  techs.forEach(t=>{if(!topDay.some(x=>x.t===t))topDayChart.push({lbl:t,v:0})});
+  const topDayChart=topDay.map(x=>({lbl:x.u+" – "+x.t,v:x.v,color:getTechCol(x.t),uCol:getUepCol(x.u)}));
+  techs.forEach(t=>{if(!topDay.some(x=>x.t===t))topDayChart.push({lbl:t,v:0,color:getTechCol(t)})});
 
   // Suivi par jour (mapping réel sur la semaine de S.date + archives par jour HISTS.f2)
   const wk=isoWeekInfo(S.date);
@@ -1405,20 +1436,26 @@ function k3Dash(a,b,n,op,er){
   const topWeek=techs.map((t,j)=>({t,v:weekTechTot[j]})).sort((x,y)=>y.v-x.v);
   const topWeekHtml=topWeek.filter(x=>x.v>0).slice(0,8).map((x,i)=>`<div class="m"><b>#${i+1}</b> · ${esc(x.t)} — <b style="color:var(--ko)">${x.v}</b></div>`).join("")||T("none");
 
+  const wkMatD=ueps.map((_,i)=>techs.map((__,j)=>dayMatArr.reduce((s,m)=>s+((m[i]&&m[i][j])||0),0)));
+  const wkRowTot=wkMatD.map(rw=>rw.reduce((x,y)=>x+y,0));
+  const wkColTot=techs.map((_,j)=>wkMatD.reduce((s,rw)=>s+rw[j],0));
+  const wkGrandD=wkRowTot.reduce((x,y)=>x+y,0);
+  const wkDefTable=`<div class="sc"><table><tr><th>UEP</th>${techs.map(t=>`<th>${esc(t)}</th>`).join("")}<th>TOTAL</th></tr>${ueps.map((u,i)=>`<tr><td>${esc(u)}</td>${wkMatD[i].map(v=>`<td class="${v?dc(v):""}">${v}</td>`).join("")}<td><b>${wkRowTot[i]}</b></td></tr>`).join("")}<tr><td>Total</td>${wkColTot.map(v=>`<td><b>${v}</b></td>`).join("")}<td><b>${wkGrandD}</b></td></tr></table></div>`;
   const eq=S.shift==="Tous"?"A/B/N":shDisp(S.shift);
+  const wkNum=String(wk.sem||"").replace(/^S0?/i,"")||"";
   const mTag=mod==="f2"?"K3":"P21";
-  const t1=(lang==="ar"?`المتابعة الأسبوعية للعيوب PDS (${mTag})`:`Suivi hebdomadaire des défauts PDS (${mTag})`)+" "+S.date+" EQ: "+eq;
+  const t1=(lang==="ar"?`متابعة العيوب اليومية PDS (${mTag})`:`Suivi des défauts PDS (${mTag})`)+" "+S.date+" EQ: "+eq;
   const t2=(lang==="ar"?"أبرز عيوب اليوم":"TOP DÉFAUTS DU JOUR")+" "+S.date+" (EQ: "+eq+")";
   const t3=(lang==="ar"?"متابعة العيوب حسب اليوم":"SUIVI PAR JOUR DES DÉFAUTS PDS — "+wk.sem+" — par unité");
-  const t3Combo=(lang==="ar"?"متابعة العيوب حسب اليوم (الوحدة وطبيعة العيب)":"SUIVI PAR JOUR DES DÉFAUTS PDS — "+wk.sem+" — par UEP & nature");
+  const tWk=`Suivi hebdomadaire des défauts PDS la Semaine ${wkNum} ÉQUIPE ${eq}`;
   const t4=(lang==="ar"?"متابعة العيوب حسب الأسبوع":"SUIVI PAR SEMAINE DES DÉFAUTS PDS — par unité");
   const t5=(lang==="ar"?"أبرز عيوب الأسبوع":"DIAGRAMME DE PARETO — TOP DÉFAUTS DE LA SEMAINE — "+wk.sem);
-  const s1Series=techs.map((t,j)=>({name:t,color:TECH_COL[t]||XL_PAL[j%XL_PAL.length],vals:ueps.map((_,i)=>matD[i][j])}));
-  const s2Series=ueps.map((u,i)=>({name:u,color:UEP_COL[u]||XL_PAL[i%XL_PAL.length],vals:dayUepArr.map(arr=>arr[i]||0)}));
+  const s1Series=techs.map((t,j)=>({name:t,color:getTechCol(t),vals:ueps.map((_,i)=>matD[i][j])}));
+  const wkSeries=techs.map((t,j)=>({name:t,color:getTechCol(t),vals:ueps.map((_,i)=>wkMatD[i][j])}));
+  const s2Series=ueps.map((u,i)=>({name:u,color:getUepCol(u),vals:dayUepArr.map(arr=>arr[i]||0)}));
   const s2ComboSeries=[];
-  ueps.forEach((u,i)=>techs.forEach((t,j)=>{const vals=dayMatArr.map(m=>(m[i]&&m[i][j])||0);if(vals.some(v=>v>0))s2ComboSeries.push({name:u+" – "+t,color:XL_PAL[s2ComboSeries.length%XL_PAL.length],vals})}));
+  ueps.forEach((u,i)=>techs.forEach((t,j)=>{const vals=dayMatArr.map(m=>(m[i]&&m[i][j])||0);if(vals.some(v=>v>0))s2ComboSeries.push({name:u+" – "+t,color:getTechCol(t),uCol:getUepCol(u),uTag:u.replace(/\s+/g,"").slice(0,5),vals})}));
   s2ComboSeries.sort((x,y)=>y.vals.reduce((a,b)=>a+b,0)-x.vals.reduce((a,b)=>a+b,0));
-  s2ComboSeries.forEach((sr,k)=>{sr.color=XL_PAL[k%XL_PAL.length]});
   const dayComboTable=s2ComboSeries.length?`<div class="sc"><table><tr><th>${lang==="ar"?"اليوم":"Jour"}</th>${s2ComboSeries.map(sr=>`<th>${esc(sr.name)}</th>`).join("")}<th>TOTAL</th></tr>${shownDays.map((d,di)=>{const rv=s2ComboSeries.map(sr=>sr.vals[di]||0);const rt=rv.reduce((x,y)=>x+y,0);return`<tr><td>${esc(d)}</td>${rv.map(v=>`<td class="${v?dc(v):""}">${v}</td>`).join("")}<td><b>${rt}</b></td></tr>`}).join("")}<tr><td>Total</td>${s2ComboSeries.map(sr=>`<td><b>${sr.vals.reduce((x,y)=>x+y,0)}</b></td>`).join("")}<td><b>${s2ComboSeries.reduce((sum,sr)=>sum+sr.vals.reduce((x,y)=>x+y,0),0)}</b></td></tr></table></div>`:dayTable;
   const wkCats=["S50","S51","S52","S01","S02","S03","S04","S05","S06","S07","S08","S09"];
   const wkTotals={};wkCats.forEach(w=>{wkTotals[w]=ueps.map(()=>0)});
@@ -1432,15 +1469,15 @@ function k3Dash(a,b,n,op,er){
   };
   addDayToWk(S.date,S.sa,Boolean(S.pdp));
   Object.keys(HISTS[mod]).forEach(dStr=>{const ho=HISTS[mod][dStr];if(ho&&ho.sa)addDayToWk(dStr,ho.sa,Boolean(ho.pdp))});
-  const s4Series=ueps.map((u,i)=>({name:u,color:UEP_COL[u]||XL_PAL[i%XL_PAL.length],vals:wkCats.map(w=>wkTotals[w][i]||0)}));
-  return`${(S.pdp?`<div class="pdp-ban"><span>⏸️ <b>PDP</b> — ${lang==="ar"?"لا يوجد إنتاج في هذا اليوم":"Pas de production ce jour"} (${esc(S.date)})</span><button type="button" class="bsm" data-unpdp="1">${lang==="ar"?"إلغاء PDP":"Annuler PDP"}</button></div>`:"")}${ctrlBar(false)}<div class="k"><div><span>${T("k_conf")}</span><b class="${cls(rt(a))}">${pc(rt(a))}</b></div><div><span>${T("k_real")}</span><b>${a[0]+a[1]} / ${n}</b></div><div><span>${T("k_ec")}</span><b>${a[1]}</b></div><div><span>${T("k_resp")}</span><b class="${cls(rt(b))}">${pc(rt(b))}</b></div><div><span>${T("k_er")}</span><b>${b[1]}</b></div><div><span>${T("k_op")}</span><b>${op}</b></div></div>
+  const s4Series=ueps.map((u,i)=>({name:u,color:getUepCol(u),vals:wkCats.map(w=>wkTotals[w][i]||0)}));
+  return`${pastLockBar()}${(S.pdp?`<div class="pdp-ban"><span>⏸️ <b>PDP</b> — ${lang==="ar"?"لا يوجد إنتاج في هذا اليوم":"Pas de production ce jour"} (${esc(S.date)})</span><button type="button" class="bsm" data-unpdp="1">${lang==="ar"?"إلغاء PDP":"Annuler PDP"}</button></div>`:"")}${ctrlBar(false)}<div class="k"><div><span>${T("k_conf")}</span><b class="${cls(rt(a))}">${pc(rt(a))}</b></div><div><span>${T("k_real")}</span><b>${a[0]+a[1]} / ${n}</b></div><div><span>${T("k_ec")}</span><b>${a[1]}</b></div><div><span>${T("k_resp")}</span><b class="${cls(rt(b))}">${pc(rt(b))}</b></div><div><span>${T("k_er")}</span><b>${b[1]}</b></div><div><span>${T("k_op")}</span><b>${op}</b></div></div>
 <button type="button" class="ch-all" onclick="dlAllCharts()">📸 ${lang==="ar"?"تحميل صور جميع المبيانات (PNG)":"Télécharger tous les graphiques (PNG)"}</button>
 <h3>${esc(t1)}</h3><div class="card">${defTable}${svgStackedLine(ueps,s1Series,t1)}</div>
 <h3>${esc(t2)}</h3><div class="card">${topDayHtml}${svgPareto(topDayChart,t2)}</div>
 <h3>${esc(t3)}</h3><div class="card">${dayTable}${svgStackedLine(shownDays,s2Series,t3)}</div>
-<h3>${esc(t3Combo)}</h3><div class="card">${dayComboTable}${svgStackedLine(shownDays,s2ComboSeries.length?s2ComboSeries:[{name:"—",color:"#94a3b8",vals:shownDays.map(()=>0)}],t3Combo)}</div>
+<h3>${esc(tWk)}</h3><div class="card">${wkDefTable}${svgStackedLine(ueps,wkSeries,tWk)}</div>
 <h3>${esc(t4)}</h3><div class="card">${svgStackedLine(wkCats,s4Series,t4)}</div>
-<h3>${esc(t5)}</h3><div class="card">${topWeekHtml}${svgPareto(topWeek.map(x=>({lbl:x.t,v:x.v})),t5)}</div>
+<h3>${esc(t5)}</h3><div class="card">${topWeekHtml}${svgPareto(topWeek.map(x=>({lbl:x.t,v:x.v,color:getTechCol(x.t)})),t5)}</div>
 <h3>${T("h_resp")}</h3><div class="card">${mat(DATA.uep,DATA.crit,(u,c)=>rt(agr(r=>r.u===u&&r.c===c)),c=>rt(agr(r=>r.c===c)))}</div>
 <h3>${T("h_er")}</h3><div class="card">${er.map(x=>`<div class="m"><b>${esc(x.r.u)}</b> · ${esc(x.r.c)} (${esc(shDisp(x.sh))}) — ${esc(getShFields("sr",x.r.r,x.sh).H)}</div>`).join("")||T("none")}</div>
 <h3>${lang==="ar"?"خطة العمل (Plan d'action)":"PLAN D'ACTION"} · ${esc(S.date)} (EQ: ${esc(eq)})</h3><div class="card">${(()=>{const paSa=[],pK=mod==="f2"?"O":"N",pilK=mod==="f2"?"P":"O",delK=mod==="f2"?"Q":"P",stK=mod==="f2"?"R":"Q";DATA.sa.forEach(it=>{const o=S.sa[it.r];if(!o)return;activeShifts().forEach(sh=>{if(o[SC[sh]]==="NOK"){const f=getShFields("sa",it.r,sh);if((f[pK]||"").trim())paSa.push({u:it.u,eq:shDisp(sh),ctrl:it.g,act:f[pK]||"",pil:f[pilK]||"",del:f[delK]||"",st:f[stK]||"À faire"})}})});return svgPlanAction(paSa,[],eq,S.date,`PLAN D'ACTION (${mTag}) · `+S.date+" (EQ: "+eq+")")})()}</div>
@@ -1459,7 +1496,7 @@ return`<div class="k"><div><span>${T("k_conf")}</span><b class="${cls(rt(a))}">$
 <h3>${T("h_er")}</h3><div class="card">${er.map(x=>`<div class="m"><b>${esc(x.r.u)}</b> · ${esc(x.r.c)} (${esc(shDisp(x.sh))}) — ${esc(x.f.H)}</div>`).join("")||T("none")}</div>`}
 const stOpt=["","À faire","En cours","Clôturé"];
 function fields(kind,r,o,mesure,cm,sh){const isK3sa=kind==="sa"&&mod==="f2";const k=kind==="sa"?(isK3sa?{nb:"M",v:"N",p:"O",i:"P",d:"Q",s:"R"}:{v:"M",p:"N",i:"O",d:"P",s:"Q"}):{p:"H",i:"I",d:"J",s:"K"};
-const ro=(S.shift==="Tous"||sh!==S.shift)?"disabled":"";const inp=(c,t,ph)=>`<input ${ro} type="${t}" data-k="${kind}" data-r="${r}" data-sh="${esc(sh)}" data-c="${c}" placeholder="${ph}" value="${esc(o[c])}">`;
+const ro=(S.shift==="Tous"||sh!==S.shift||isPastLocked(S.date))?"disabled":"";const inp=(c,t,ph)=>`<input ${ro} type="${t}" data-k="${kind}" data-r="${r}" data-sh="${esc(sh)}" data-c="${c}" placeholder="${ph}" value="${esc(o[c])}">`;
 const stLbl=T("st");
 const shHdr=S.shift==="Tous"?`<div class="w m" style="margin:0;font-weight:700">Équipe ${esc(shDisp(sh))}</div>`:"";
 return`<div class="f">${shHdr}${k.nb?`<div class="w">${inp(k.nb,"number",lang==="ar"?"عدد العيوب":"Nb défauts")}</div>`:""}${k.v&&mesure==="Oui"?`<div class="w">${inp(k.v,"text",T("val"))}</div>`:""}<div class="w"><textarea ${ro} rows="2" data-k="${kind}" data-r="${r}" data-sh="${esc(sh)}" data-c="${k.p}" placeholder="${T("plan")}">${esc(o[k.p])}</textarea></div>${inp(k.i,"text",T("pil"))}${inp(k.d,"date","")}<select ${ro} class="w" data-k="${kind}" data-r="${r}" data-sh="${esc(sh)}" data-c="${k.s}">${stOpt.map((x,i)=>`<option value="${x}" ${o[k.s]===x?"selected":""}>${stLbl[i]}</option>`).join("")}</select></div>`}
@@ -1468,9 +1505,9 @@ const head=t=>{const a=rt(agg(r=>r.u===uep&&r.t===t)),n=DATA.sa.filter(r=>r.u===
 function list(kind){const isS=kind==="sa",src=isS?DATA.sa:DATA.re,cs=isS?["J","K","L"]:["E","F","G"],lb=shLbls();
 const rows=src.filter(r=>r.u===uep&&(!q||(r.g||r.d||"").toLowerCase().includes(q.toLowerCase())||(r.t||r.c||"").toLowerCase().includes(q.toLowerCase())));
 if(isS)rows.sort((a,b)=>ti(a.t)-ti(b.t));let pv=null;
-return`${(S.pdp?`<div class="pdp-ban"><span>⏸️ <b>PDP</b> — ${lang==="ar"?"لا يوجد إنتاج في هذا اليوم":"Pas de production ce jour"} (${esc(S.date)})</span><button type="button" class="bsm" data-unpdp="1">${lang==="ar"?"إلغاء PDP":"Annuler PDP"}</button></div>`:"")}${ctrlBar(true)}<div class="chips">${DATA.uep.map(u=>`<button class="chip ${u===uep?"on":""}" data-u="${esc(u)}">${esc(u)}</button>`).join("")}</div><input id="q" placeholder="${T("search")}" value="${esc(q)}" style="width:100%;margin-bottom:8px">${S.shift==="Tous"?`<div class="pdp-ban" style="background:rgba(59,130,246,.1);border-color:rgba(59,130,246,.45)"><span>🔒 ${lang==="ar"?"وضع العرض فقط — اختر فريقك (A أو B أو N) من الأعلى لإدخال أو تعديل البيانات":"Mode lecture seule — sélectionnez votre équipe (A, B ou N) en haut pour saisir ou modifier"}</span></div>`:`<button type="button" class="okall" data-okall="${kind}">✅ ${lang==="ar"?"تعبئة الكل بالأخضر (OK)":"Tout mettre en OK"} · ${esc(uep)} (${esc(shDisp(S.shift))})</button>`}`+rows.map(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});const act=S.shift==="Tous"?cs:[cs[Math.max(0,lb.indexOf(S.shift))]];
+return`${pastLockBar()}${(S.pdp?`<div class="pdp-ban"><span>⏸️ <b>PDP</b> — ${lang==="ar"?"لا يوجد إنتاج في هذا اليوم":"Pas de production ce jour"} (${esc(S.date)})</span><button type="button" class="bsm" data-unpdp="1">${lang==="ar"?"إلغاء PDP":"Annuler PDP"}</button></div>`:"")}${ctrlBar(true)}<div class="chips">${DATA.uep.map(u=>`<button class="chip ${u===uep?"on":""}" data-u="${esc(u)}">${esc(u)}</button>`).join("")}</div><input id="q" placeholder="${T("search")}" value="${esc(q)}" style="width:100%;margin-bottom:8px">${isPastLocked(S.date)?"":(S.shift==="Tous"?`<div class="pdp-ban" style="background:rgba(59,130,246,.1);border-color:rgba(59,130,246,.45)"><span>🔒 ${lang==="ar"?"وضع العرض فقط — اختر فريقك (A أو B أو N) من الأعلى لإدخال أو تعديل البيانات":"Mode lecture seule — sélectionnez votre équipe (A, B ou N) en haut pour saisir ou modifier"}</span></div>`:`<button type="button" class="okall" data-okall="${kind}">✅ ${lang==="ar"?"تعبئة الكل بالأخضر (OK)":"Tout mettre en OK"} · ${esc(uep)} (${esc(shDisp(S.shift))})</button>`)}`+rows.map(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});const act=S.shift==="Tous"?cs:[cs[Math.max(0,lb.indexOf(S.shift))]];
 const koSh=lb.filter((sh,idx)=>act.includes(cs[idx])&&o[cs[idx]]==="NOK");
-const hd=isS&&r.t!==pv?(pv=r.t,head(r.t)):"";return hd+`<div class="card it"><h4>${esc(isS?r.g:r.c)}</h4><div class="m">${isS?`${esc(r.t)} · ${esc(r.d)} ${r.c?"· ⚠ "+esc(r.c):""} · ${esc(r.o)}${r.s?" · Spec: "+esc(r.s):""}`:esc(r.d)}</div><div class="bt">${cs.map((c,i)=>`<span>${shDisp(lb[i])}</span><button class="v ${o[c]||""} ${act.includes(c)?"":"dim"}" ${act.includes(c)&&S.shift!=="Tous"?"":"disabled"} title="${act.includes(c)&&S.shift!=="Tous"?"":(lang==="ar"?"مقفل":"Verrouillé")}" data-k="${kind}" data-r="${r.r}" data-c="${c}">${o[c]||"—"}</button>`).join("")}</div>${koSh.map(sh=>fields(kind,r.r,getShFields(kind,r.r,sh),r.m,r,sh)).join("")}</div>`}).join("")||`<div class='card'>${T("nores")}</div>`}
+const hd=isS&&r.t!==pv?(pv=r.t,head(r.t)):"";return hd+`<div class="card it"><h4>${esc(isS?r.g:r.c)}</h4><div class="m">${isS?`${esc(r.t)} · ${esc(r.d)} ${r.c?"· ⚠ "+esc(r.c):""} · ${esc(r.o)}${r.s?" · Spec: "+esc(r.s):""}`:esc(r.d)}</div><div class="bt">${cs.map((c,i)=>`<span>${shDisp(lb[i])}</span><button class="v ${o[c]||""} ${act.includes(c)?"":"dim"}" ${act.includes(c)&&S.shift!=="Tous"&&!isPastLocked(S.date)?"":"disabled"} title="${act.includes(c)&&S.shift!=="Tous"&&!isPastLocked(S.date)?"":(lang==="ar"?"مقفل":"Verrouillé")}" data-k="${kind}" data-r="${r.r}" data-c="${c}">${o[c]||"—"}</button>`).join("")}</div>${koSh.map(sh=>fields(kind,r.r,getShFields(kind,r.r,sh),r.m,r,sh)).join("")}</div>`}).join("")||`<div class='card'>${T("nores")}</div>`}
 async function syncNow(){
   if(!isOnlineCfg()){toast(lang==="ar"?"يرجى إعداد السحابة (Supabase أو Firebase) أولاً ☁️":"Configurez d'abord le Cloud ☁️");$("cfg").click();return}
   setSy("load");
@@ -1810,16 +1847,16 @@ let prevView=view!=="p"?view:"d";
 function setView(v){view=v;try{localStorage.setItem("synthese_view",v)}catch(e){}if(v!=="p")prevView=v;document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));$("setb").classList.toggle("on",v==="p");render();scrollTo(0,0)}
 $("setb").onclick=()=>setView(view==="p"?prevView:"p");
 document.querySelectorAll("nav button").forEach(b=>{b.classList.toggle("on",b.dataset.v===view);b.onclick=()=>setView(b.dataset.v)});if(view==="p")$("setb").classList.add("on");
-$("m").addEventListener("click",e=>{const t=e.target.closest("[data-u],[data-okall],[data-unpdp],.v");if(!t)return;if(t.dataset.unpdp){S.pdp=false;save();render();return}if(t.dataset.u){uep=t.dataset.u;try{localStorage.setItem("synthese_uep_"+mod,uep)}catch(e){}render();return}const clrSh=(kind,r,col)=>{const sh=kind==="sa"?({J:"A",K:"B",L:"C"}[col]||S.shift):({E:"A",F:"B",G:"C"}[col]||S.shift);const ks=kind==="sa"?["M","N","O","Q","R"]:["H","J","K"];ks.forEach(x=>setShField(kind,r,sh,x,""))};
-if(t.dataset.okall){if(S.shift==="Tous"){toast(lang==="ar"?"اختر فريقك أولاً (A أو B أو N)":"Sélectionnez d'abord votre équipe (A, B ou N)");return}const kind=t.dataset.okall,isS=kind==="sa",src=isS?DATA.sa:DATA.re,cs=isS?["J","K","L"]:["E","F","G"],lb=shLbls(),act=[cs[Math.max(0,lb.indexOf(S.shift))]];const rows=src.filter(r=>r.u===uep&&(!q||(r.g||r.d||"").toLowerCase().includes(q.toLowerCase())||(r.t||r.c||"").toLowerCase().includes(q.toLowerCase())));rows.forEach(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});act.forEach(c=>{o[c]="OK";clrSh(kind,r.r,c)});push(kind,r.r)});save();toast(lang==="ar"?"تمت تعبئة الكل بالأخضر ✔":"Tout passé en OK ✔");render();return}
-const{k,r,c}=t.dataset,lb=shLbls(),cs=k==="sa"?["J","K","L"]:["E","F","G"];if(S.shift==="Tous"){toast(lang==="ar"?"اختر فريقك أولاً (A أو B أو N) للتعديل":"Sélectionnez votre équipe (A, B ou N) pour modifier");return}const actCol=cs[Math.max(0,lb.indexOf(S.shift))];if(c!==actCol){toast(lang==="ar"?`هذا الحقل خاص بالفريق ${shDisp(lb[cs.indexOf(c)])} ولا يمكنك تغييره`:`Verrouillé : réservé à l'équipe ${shDisp(lb[cs.indexOf(c)])}`);return}const o=S[k][r]||(S[k][r]={}),seq=k==="sa"?["","OK","NOK"]:["","OK","NOK","NA"];const curV=o[c]||"";o[c]=seq[(seq.indexOf(curV)+1)%seq.length];if(o[c]!=="NOK")clrSh(k,r,c);const it=(k==="sa"?DATA.sa:DATA.re).find(x=>x.r==r);logAudit({sh:shDisp(lb[cs.indexOf(c)]||S.shift),lbl:(it?it.u+" · "+(it.g||it.c):"#"+r),val:o[c]||"—"});save();push(k,r);render()});
-$("m").addEventListener("input",e=>{const t=e.target;if(t.id==="q"){q=t.value;const p=t.selectionStart;render();const n=$("q");n.focus();n.setSelectionRange(p,p);return}if(!t.dataset.c)return;if(S.shift==="Tous"||(t.dataset.sh&&t.dataset.sh!==S.shift))return;const sh=t.dataset.sh||S.shift;setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);try{localStorage.setItem(MODS[mod].key,JSON.stringify(STATES[mod]))}catch(ex){}clearTimeout(t._t);t._t=setTimeout(()=>{save();push(t.dataset.k,t.dataset.r)},350)});
+$("m").addEventListener("click",e=>{const t=e.target.closest("[data-u],[data-okall],[data-unpdp],[data-unlock-day],[data-lock-day],.v");if(!t)return;if(t.dataset.unlockDay){askCode(lang==="ar"?"🔒 فتح تعديل الأرشيف":"🔒 Déverrouiller l'archive",lang==="ar"?`أدخل الرمز السري للسماح بتعديل بيانات يوم ${S.date}.`:`Entrez le code secret pour modifier le jour ${S.date}.`,()=>{_unlockedDates.add(S.date);toast(lang==="ar"?"تم فتح التعديل مؤقتاً لهذا اليوم":"Archive déverrouillée temporairement");render()});return}if(t.dataset.lockDay){_unlockedDates.delete(S.date);toast(lang==="ar"?"تمت إعادة قفل هذا اليوم":"Archive reverrouillée");render();return}if(t.dataset.unpdp){if(isPastLocked(S.date)){askCode(lang==="ar"?"🔒 يوم ماضٍ مقفل":"🔒 Jour passé verrouillé",lang==="ar"?"أدخل الرمز السري لإلغاء PDP لهذا اليوم الماضي.":"Entrez le code secret pour annuler PDP sur ce jour passé.",()=>{_unlockedDates.add(S.date);S.pdp=false;save();render()});return}S.pdp=false;save();render();return}if(t.dataset.u){uep=t.dataset.u;try{localStorage.setItem("synthese_uep_"+mod,uep)}catch(e){}render();return}const clrSh=(kind,r,col)=>{const sh=kind==="sa"?({J:"A",K:"B",L:"C"}[col]||S.shift):({E:"A",F:"B",G:"C"}[col]||S.shift);const ks=kind==="sa"?["M","N","O","Q","R"]:["H","J","K"];ks.forEach(x=>setShField(kind,r,sh,x,""))};
+if(t.dataset.okall){if(isPastLocked(S.date)){toast(lang==="ar"?"هذا اليوم مقفل — أدخل الرمز السري أولاً":"Jour verrouillé — entrez le code secret");return}if(S.shift==="Tous"){toast(lang==="ar"?"اختر فريقك أولاً (A أو B أو N)":"Sélectionnez d'abord votre équipe (A, B ou N)");return}const kind=t.dataset.okall,isS=kind==="sa",src=isS?DATA.sa:DATA.re,cs=isS?["J","K","L"]:["E","F","G"],lb=shLbls(),act=[cs[Math.max(0,lb.indexOf(S.shift))]];const rows=src.filter(r=>r.u===uep&&(!q||(r.g||r.d||"").toLowerCase().includes(q.toLowerCase())||(r.t||r.c||"").toLowerCase().includes(q.toLowerCase())));rows.forEach(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});act.forEach(c=>{o[c]="OK";clrSh(kind,r.r,c)});push(kind,r.r)});save();toast(lang==="ar"?"تمت تعبئة الكل بالأخضر ✔":"Tout passé en OK ✔");render();return}
+const{k,r,c}=t.dataset,lb=shLbls(),cs=k==="sa"?["J","K","L"]:["E","F","G"];if(isPastLocked(S.date)){toast(lang==="ar"?"هذا اليوم مقفل — أدخل الرمز السري أولاً":"Jour verrouillé — entrez le code secret");return}if(S.shift==="Tous"){toast(lang==="ar"?"اختر فريقك أولاً (A أو B أو N) للتعديل":"Sélectionnez votre équipe (A, B ou N) pour modifier");return}const actCol=cs[Math.max(0,lb.indexOf(S.shift))];if(c!==actCol){toast(lang==="ar"?`هذا الحقل خاص بالفريق ${shDisp(lb[cs.indexOf(c)])} ولا يمكنك تغييره`:`Verrouillé : réservé à l'équipe ${shDisp(lb[cs.indexOf(c)])}`);return}const o=S[k][r]||(S[k][r]={}),seq=k==="sa"?["","OK","NOK"]:["","OK","NOK","NA"];const curV=o[c]||"";o[c]=seq[(seq.indexOf(curV)+1)%seq.length];if(o[c]!=="NOK")clrSh(k,r,c);const it=(k==="sa"?DATA.sa:DATA.re).find(x=>x.r==r);logAudit({sh:shDisp(lb[cs.indexOf(c)]||S.shift),lbl:(it?it.u+" · "+(it.g||it.c):"#"+r),val:o[c]||"—"});save();push(k,r);render()});
+$("m").addEventListener("input",e=>{const t=e.target;if(t.id==="q"){q=t.value;const p=t.selectionStart;render();const n=$("q");n.focus();n.setSelectionRange(p,p);return}if(!t.dataset.c)return;if(isPastLocked(S.date)||S.shift==="Tous"||(t.dataset.sh&&t.dataset.sh!==S.shift))return;const sh=t.dataset.sh||S.shift;setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);try{localStorage.setItem(MODS[mod].key,JSON.stringify(STATES[mod]))}catch(ex){}clearTimeout(t._t);t._t=setTimeout(()=>{save();push(t.dataset.k,t.dataset.r)},350)});
 $("m").addEventListener("focusout",()=>{setTimeout(()=>{if(window._needRender&&!isEd()){window._needRender=false;render()}},180)});
-$("m").addEventListener("change",e=>{const t=e.target;if(t.tagName==="SELECT"&&t.dataset.ctrlSh){const sh=t.dataset.ctrlSh;if(S.shift==="Tous"||sh!==S.shift)return;if(!S.ctrl)S.ctrl={};S.ctrl[sh]=t.value;logAudit({sh:shDisp(sh),lbl:"Contrôleur · "+S.date,val:t.value||"—"});save();if(typeof sbUpsert==="function"&&typeof isSb==="function"&&isSb()){const fp=mod==="f2"?"f2":"p21";sbUpsert(`${fp}_hist_${S.date}_${sh}`,buildShSlice(mod,S,sh,Date.now())).catch(()=>{})}toast((lang==="ar"?"تم حفظ المدقق: ":"Contrôleur enregistré : ")+(t.value||"—"));return}if(t.tagName==="SELECT"&&t.dataset.c){if(S.shift==="Tous"||(t.dataset.sh&&t.dataset.sh!==S.shift))return;const sh=t.dataset.sh||S.shift;setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);save();push(t.dataset.k,t.dataset.r);if(view==="d")render()}});
+$("m").addEventListener("change",e=>{const t=e.target;if(t.tagName==="SELECT"&&t.dataset.ctrlSh){const sh=t.dataset.ctrlSh;if(isPastLocked(S.date)||S.shift==="Tous"||sh!==S.shift)return;if(!S.ctrl)S.ctrl={};S.ctrl[sh]=t.value;logAudit({sh:shDisp(sh),lbl:"Contrôleur · "+S.date,val:t.value||"—"});save();if(typeof sbUpsert==="function"&&typeof isSb==="function"&&isSb()){const fp=mod==="f2"?"f2":"p21";sbUpsert(`${fp}_hist_${S.date}_${sh}`,buildShSlice(mod,S,sh,Date.now())).catch(()=>{})}toast((lang==="ar"?"تم حفظ المدقق: ":"Contrôleur enregistré : ")+(t.value||"—"));return}if(t.tagName==="SELECT"&&t.dataset.c){if(isPastLocked(S.date)||S.shift==="Tous"||(t.dataset.sh&&t.dataset.sh!==S.shift))return;const sh=t.dataset.sh||S.shift;setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);save();push(t.dataset.k,t.dataset.r);if(view==="d")render()}});
 applyLangUI();document.querySelectorAll(".swb").forEach(b=>b.classList.toggle("on",b.dataset.mod===mod));
 $("dt").value=S.date;$("sh").value=S.shift;$("dt").onchange=()=>switchDate($("dt").value);$("sh").onchange=()=>{S.shift=$("sh").value;save();render()};
 const paintPdp=()=>{const b=$("pdp_b");if(!b)return;const on=Boolean(S.pdp);b.classList.toggle("on",on);b.textContent="PDP";b.title=on?(lang==="ar"?"PDP مفعّل — لا يوجد إنتاج":"PDP actif — Pas de production"):(lang==="ar"?"تحديد اليوم كـ PDP":"Marquer ce jour en PDP");};
-$("pdp_b").onclick=()=>{S.pdp=!S.pdp;logAudit({sh:S.shift==="Tous"?"A/B/N":shDisp(S.shift),lbl:"PDP · "+S.date,val:S.pdp?"PDP (Sans prod.)":"Production"});save();toast(S.pdp?(lang==="ar"?"تم تفعيل PDP: لا يوجد إنتاج في هذا اليوم":"PDP activé : Pas de production ce jour"):(lang==="ar"?"تم إلغاء PDP: يوم عمل عادي":"PDP désactivé : jour de production"));render()};
+const _togglePdp=()=>{S.pdp=!S.pdp;logAudit({sh:S.shift==="Tous"?"A/B/N":shDisp(S.shift),lbl:"PDP · "+S.date,val:S.pdp?"PDP (Sans prod.)":"Production"});save();toast(S.pdp?(lang==="ar"?"تم تفعيل PDP: لا يوجد إنتاج في هذا اليوم":"PDP activé : Pas de production ce jour"):(lang==="ar"?"تم إلغاء PDP: يوم عمل عادي":"PDP désactivé : jour de production"));render()};$("pdp_b").onclick=()=>{if(isPastLocked(S.date)){askCode(lang==="ar"?"🔒 يوم ماضٍ مقفل":"🔒 Jour passé verrouillé",lang==="ar"?"أدخل الرمز السري لتغيير حالة PDP لهذا اليوم الماضي.":"Entrez le code secret pour modifier PDP sur ce jour passé.",()=>{_unlockedDates.add(S.date);_togglePdp()});return}_togglePdp()};
 const setCloudTab=(t)=>{
   $("cp_sb").classList.toggle("on",t==="sb");$("cp_fb").classList.toggle("on",t==="fb");
   $("box_sb").style.display=t==="sb"?"block":"none";$("box_fb").style.display=t==="fb"?"block":"none";
