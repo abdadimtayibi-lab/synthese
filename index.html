@@ -846,7 +846,7 @@ function mergeShSlice(curMod,target,sl){
 const saveHist=()=>{try{const h=HISTS[mod],now=Date.now();const curTs=(h[S.date]&&h[S.date]._shTs)?{...h[S.date]._shTs}:{};activeShifts().forEach(sh=>{curTs[sh]=now});const snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),ctrl:{...(S.ctrl||{})},sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:now,_shTs:curTs};h[S.date]=snap;const ks=Object.keys(h).sort();while(ks.length>45){delete h[ks.shift()]}localStorage.setItem(MODS[mod].key+"_hist",JSON.stringify(h));if(sbUrl&&sbKey){const fp=MODS[mod].fb,rows=activeShifts().map(sh=>({id:`${fp}_hist_${S.date}_${sh}`,data:buildShSlice(mod,S,sh,now),updated_at:new Date().toISOString()}));rows.push({id:`${fp}_pdp_${S.date}`,data:{pdp:Boolean(S.pdp),ts:now},updated_at:new Date().toISOString()});fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(rows)}).catch(()=>{})}else if(fb){fetch(`${fb}/${MODS[mod].fb}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).catch(()=>{})}}catch(e){}};
 const save=()=>{try{localStorage.setItem(MODS[mod].key,JSON.stringify(S))}catch(e){}saveHist()};
 function blankDay(){
-  const d=MODS[mod].data,sa={},sr={},shs=mod==="f2"?["A","B","C"]:["A","B"];
+  const d=MODS[mod].data,sa={},sr={},shs=["A","B","N"];
   d.sa.forEach(it=>{
     const cur=S.sa[it.r]||d.st[it.r]||{},bySh={};
     shs.forEach(sh=>{
@@ -931,9 +931,9 @@ function switchDate(nd){
 }
 function isoWeekInfo(ds){const d=new Date((ds||S.date)+"T12:00:00");if(isNaN(d))return{sem:K3_ARCH.sem,dayIdx:0,dates:[]};const day=(d.getDay()+6)%7;const mon=new Date(d);mon.setDate(d.getDate()-day);const dates=[];for(let i=0;i<7;i++){const x=new Date(mon);x.setDate(mon.getDate()+i);dates.push(x.toISOString().slice(0,10))}const thu=new Date(d);thu.setDate(d.getDate()+3-day);const yStart=new Date(thu.getFullYear(),0,1);const wn=Math.ceil((((thu-yStart)/86400000)+1)/7);return{sem:"S"+String(wn).padStart(2,"0"),dayIdx:day,dates}}
 const toast=m=>{const e=document.createElement("div");e.className="t";e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)};
-const shLbls=()=>mod==="f2"?["A","B","C"]:["A","B","N"];
-const shDisp=sh=>(mod==="f2"&&sh==="C")?"N":sh;
-const normSh=sh=>(mod==="f2"&&sh==="N")?"C":sh;
+const shLbls=()=>["A","B","N"];
+const shDisp=sh=>sh==="C"?"N":sh;
+const normSh=sh=>sh==="C"?"N":sh;
 const CTRL_BY_SH={A:["RIDA"],B:["LATIFA","KAOUTAR","CHIHAB"],C:["ABDELADIM"],N:["ABDELADIM"]};
 const getCtrlOpts=sh=>CTRL_BY_SH[sh]||["ABDELADIM","LATIFA","KAOUTAR","RIDA","CHIHAB"];
 const getCtrlVal=sh=>{if(!S.ctrl)S.ctrl={};const opts=getCtrlOpts(sh);if(S.ctrl[sh]&&opts.includes(S.ctrl[sh]))return S.ctrl[sh];return opts.length===1?opts[0]:""};
@@ -1635,8 +1635,8 @@ async function importXlsx(file){
     const fileDate=serToDate(s1["E2"])||S.date;
     const k4=(s1["K4"]||"").trim();
     const isOld=k4==="B";
-    const _rawEq=(s1["K5"]||s1["G2"]||"C").trim()||"C";
-    const fileEq=!isOld?((mod==="f2"&&_rawEq==="N")?"C":_rawEq):(S.shift==="Tous"?"C":S.shift);
+    const _rawEq=(s1["K5"]||s1["G2"]||"N").trim()||"N";
+    const fileEq=!isOld?(_rawEq==="C"?"N":_rawEq):(S.shift==="Tous"?"N":normSh(S.shift));
     // Switch/prepare target date
     if(fileDate!==S.date){
       save();S.date=fileDate;$("dt").value=fileDate;
@@ -1658,13 +1658,13 @@ async function importXlsx(file){
       }
       if(!S.sa[tr])continue;
       if(isOld){
-        ["A","B",mod==="f2"?"C":"N"].forEach((sh,idx)=>{
+        ["A","B","N"].forEach((sh,idx)=>{
           const col=["J","K","L"][idx],res=(s1[col+r]||"").trim();
           if(res){S.sa[tr][col]=res;if(!S.sa[tr].bySh)S.sa[tr].bySh={};if(!S.sa[tr].bySh[sh])S.sa[tr].bySh[sh]={};S.sa[tr].bySh[sh].M=res==="NOK"?1:""}
         });
       }else{
         const _rEq=(s1["K"+r]||fileEq).trim();
-        const eq=(mod==="f2"&&_rEq==="N")?"C":_rEq;
+        const eq=_rEq==="C"?"N":_rEq;
         const col=SC[eq]||"L",res=(s1["L"+r]||"").trim();
         S.sa[tr][col]=res;
         if(!S.sa[tr].bySh)S.sa[tr].bySh={};
@@ -1676,7 +1676,7 @@ async function importXlsx(file){
     }
     DATA.re.forEach(it=>{
       const r=it.r;if(!S.sr[r])return;
-      ["A","B",mod==="f2"?"C":"N"].forEach((sh,idx)=>{
+      ["A","B","N"].forEach((sh,idx)=>{
         const rCol=["E","F","G"][idx],res=(s2[rCol+r]||"").trim();
         if(res||!isOld){
           if(res)S.sr[r][rCol]=res;
@@ -1688,7 +1688,7 @@ async function importXlsx(file){
         }
       });
     });
-    if(!isOld){S.shift=fileEq;$("sh").value=fileEq}
+    if(!isOld){S.shift=normSh(fileEq);$("sh").value=normSh(fileEq)}
     save();if(fb)syncNow();
     setView("d");
     toast((lang==="ar"?"تم استيراد ملف Excel ليوم ":"Excel importé : ")+fileDate);
@@ -1765,8 +1765,8 @@ async function exportAllTeamsXlsx(){
     const acts=[];
     DATA.sa.forEach(item=>{
       const r=item.r,o=S.sa[r]||{};
-      const nokSh=["A","B","C"].filter(sh=>o[SC[sh]]==="NOK");
-      const shMain=nokSh[0]||"C",f=(o.bySh&&o.bySh[shMain])||{};
+      const nokSh=["A","B","N"].filter(sh=>o[SC[sh]]==="NOK");
+      const shMain=nokSh[0]||"N",f=(o.bySh&&o.bySh[shMain])||{};
       a=setC(a,"K"+r,nokSh.map(shDisp).join("/")||"A+B+N");
       a=setC(a,"L"+r,nokSh.length?"NOK":(o.J||o.K||o.L||""));
       const totM=nokSh.reduce((s,sh)=>{const sf=(o.bySh&&o.bySh[sh])||{};return s+(Number(sf.M)>0?Number(sf.M):1)},0);
@@ -1789,14 +1789,14 @@ async function exportAllTeamsXlsx(){
     const srActs=[];
     DATA.re.forEach(item=>{
       const r=item.r,o=S.sr[r]||{};
-      ["E","F","G"].forEach((rc,i)=>{const sh=["A","B","C"][i];b=setC(b,rc+r,o[rc]||"");if(o[rc]==="NOK"){const sf=(o.bySh&&o.bySh[sh])||{};b=_xlFitText(b,r,[[sf.H,28],[sf.I,14]],22);srActs.push({u:item.u,eq:shDisp(sh),c:item.c,act:sf.H||"",pil:sf.I||"",del:ser(sf.J||""),st:sf.K||"À faire"})}});
+      ["E","F","G"].forEach((rc,i)=>{const sh=["A","B","N"][i];b=setC(b,rc+r,o[rc]||"");if(o[rc]==="NOK"){const sf=(o.bySh&&o.bySh[sh])||{};b=_xlFitText(b,r,[[sf.H,28],[sf.I,14]],22);srActs.push({u:item.u,eq:shDisp(sh),c:item.c,act:sf.H||"",pil:sf.I||"",del:ser(sf.J||""),st:sf.K||"À faire"})}});
     });
     for(let idx=0;idx<30;idx++){
       const row=34+idx,it=srActs[idx];
       pXml=setFV(pXml,"B"+row,it?idx+1:"",!!it);pXml=setFV(pXml,"C"+row,it?it.u:"",false);pXml=setFV(pXml,"D"+row,it?it.eq:"",false);pXml=setFV(pXml,"E"+row,it?it.c:"",false);pXml=setFV(pXml,"F"+row,it?it.act:"",false);pXml=setFV(pXml,"G"+row,it?it.pil:"",false);pXml=setFV(pXml,"H"+row,it&&it.del!==""?it.del:"",!!(it&&it.del!==""));pXml=setFV(pXml,"I"+row,it?it.st:"",false);
       if(it)pXml=_xlFitText(pXml,row,[[it.c,50],[it.act,50],[it.pil,16]],28);
     }
-    d=fillK3Synthese(d,setC,["A","B","C"]);
+    d=fillK3Synthese(d,setC,["A","B","N"]);
     z.file("xl/worksheets/sheet1.xml",a);z.file("xl/worksheets/sheet2.xml",b);z.file("xl/worksheets/sheet3.xml",d);z.file("xl/worksheets/sheet4.xml",pXml);
     let w=await z.file("xl/workbook.xml").async("string");if(!/fullCalcOnLoad=/.test(w))w=w.replace("<calcPr ",'<calcPr fullCalcOnLoad="1" ');z.file("xl/workbook.xml",w);
     if(z.file("xl/calcChain.xml"))z.remove("xl/calcChain.xml");
@@ -1842,7 +1842,7 @@ function applyLangUI(){
   document.title=ht;if(typeof paintHdrCtrl==="function")paintHdrCtrl();if(typeof syncTopCtrlSelect==="function")syncTopCtrlSelect();if(typeof syncTopCtrlSelect==="function")syncTopCtrlSelect();
   const navLbls=T("nav");
   document.querySelectorAll("nav button span").forEach((sp,i)=>{if(navLbls[i])sp.textContent=navLbls[i]});
-  const thirdOpt=$("sh").children[2];if(thirdOpt){const v3=mod==="f2"?"C":"N";thirdOpt.value=v3;thirdOpt.textContent="N"}
+  const thirdOpt=$("sh").children[2];if(thirdOpt){thirdOpt.value="N";thirdOpt.textContent="N";if(typeof S!=="undefined"&&S&&S.shift)$("sh").value=normSh(S.shift)}
   const allOpt=$("sh").querySelector('option[value="Tous"]')||$("sh").lastElementChild;
   if(allOpt){allOpt.value="Tous";allOpt.textContent=T("all")}
   $("fbc").textContent=T("cancel");$("fbs").textContent=T("confirm");
@@ -1856,7 +1856,7 @@ async function setLang(next){
   if(autoTr){await translateStateFields(lang)}
   render();
 }
-function switchMod(next){if(!MODS[next]||next===mod)return;mod=next;try{localStorage.setItem("synthese_mod",mod)}catch(e){}DATA=MODS[mod].data;S=STATES[mod];uep=DATA.uep[0];q="";applyLangUI();$("dt").value=S.date;$("sh").value=shDisp(S.shift);document.querySelectorAll(".swb").forEach(b=>b.classList.toggle("on",b.dataset.mod===mod));pull();render();scrollTo(0,0)}
+function switchMod(next){if(!MODS[next]||next===mod)return;mod=next;try{localStorage.setItem("synthese_mod",mod)}catch(e){}DATA=MODS[mod].data;S=STATES[mod];uep=DATA.uep[0];q="";applyLangUI();$("dt").value=S.date;$("sh").value=normSh(S.shift);document.querySelectorAll(".swb").forEach(b=>b.classList.toggle("on",b.dataset.mod===mod));pull();render();scrollTo(0,0)}
 function paintHdrCtrl(){
   const el=$("hdr_ctrl");if(!el)return;
   if(S.shift==="Tous"){
@@ -1917,15 +1917,15 @@ $("codm").onclick=e=>{if(e.target===$("codm"))_codClose()};
 $("codi").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();_codSubmit()}else if(e.key==="Escape")_codClose()};
 $("rsc").onclick=()=>$("rsm").classList.remove("on");
 $("rsm").onclick=e=>{if(e.target===$("rsm"))$("rsm").classList.remove("on")};
-$("rso").onclick=()=>{$("rsm").classList.remove("on");askCode(lang==="ar"?"🔒 تأكيد إعادة التعيين":"🔒 Confirmer la réinitialisation",lang==="ar"?"أدخل الرمز السري لمسح بيانات هذا القسم واستعادة الوضع الافتراضي.":"Entrez le code secret pour effacer les données locales de cette synthèse.",()=>{try{localStorage.removeItem(MODS[mod].key)}catch(e){}STATES[mod]=loadState(MODS[mod]);S=STATES[mod];$("dt").value=S.date;$("sh").value=shDisp(S.shift);toast(T("rst_done"));render()})};
+$("rso").onclick=()=>{$("rsm").classList.remove("on");askCode(lang==="ar"?"🔒 تأكيد إعادة التعيين":"🔒 Confirmer la réinitialisation",lang==="ar"?"أدخل الرمز السري لمسح بيانات هذا القسم واستعادة الوضع الافتراضي.":"Entrez le code secret pour effacer les données locales de cette synthèse.",()=>{try{localStorage.removeItem(MODS[mod].key)}catch(e){}STATES[mod]=loadState(MODS[mod]);S=STATES[mod];$("dt").value=S.date;$("sh").value=normSh(S.shift);toast(T("rst_done"));render()})};
 document.querySelectorAll(".swb").forEach(b=>b.onclick=()=>switchMod(b.dataset.mod));
 let prevView=view!=="p"?view:"d";
 function setView(v){view=v;try{localStorage.setItem("synthese_view",v)}catch(e){}if(v!=="p")prevView=v;document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));$("setb").classList.toggle("on",v==="p");render();scrollTo(0,0)}
 $("setb").onclick=()=>setView(view==="p"?prevView:"p");
 document.querySelectorAll("nav button").forEach(b=>{b.classList.toggle("on",b.dataset.v===view);b.onclick=()=>setView(b.dataset.v)});if(view==="p")$("setb").classList.add("on");
 $("m").addEventListener("click",e=>{const t=e.target.closest("[data-u],[data-okall],[data-unpdp],[data-unlock-day],[data-lock-day],.v");if(!t)return;if(t.dataset.unlockDay){askCode(lang==="ar"?"🔒 فتح تعديل الأرشيف":"🔒 Déverrouiller l'archive",lang==="ar"?`أدخل الرمز السري للسماح بتعديل بيانات يوم ${S.date}.`:`Entrez le code secret pour modifier le jour ${S.date}.`,()=>{_unlockedDates.add(S.date);toast(lang==="ar"?"تم فتح التعديل مؤقتاً لهذا اليوم":"Archive déverrouillée temporairement");render()});return}if(t.dataset.lockDay){_unlockedDates.delete(S.date);toast(lang==="ar"?"تمت إعادة قفل هذا اليوم":"Archive reverrouillée");render();return}if(t.dataset.unpdp){if(isPastLocked(S.date)){askCode(lang==="ar"?"🔒 يوم ماضٍ مقفل":"🔒 Jour passé verrouillé",lang==="ar"?"أدخل الرمز السري لإلغاء PDP لهذا اليوم الماضي.":"Entrez le code secret pour annuler PDP sur ce jour passé.",()=>{_unlockedDates.add(S.date);S.pdp=false;save();render()});return}S.pdp=false;save();render();return}if(t.dataset.u){uep=t.dataset.u;try{localStorage.setItem("synthese_uep_"+mod,uep)}catch(e){}render();return}const clrSh=(kind,r,col)=>{const sh=kind==="sa"?({J:"A",K:"B",L:"C"}[col]||S.shift):({E:"A",F:"B",G:"C"}[col]||S.shift);const ks=kind==="sa"?["M","N","O","Q","R"]:["H","J","K"];ks.forEach(x=>setShField(kind,r,sh,x,""))};
-if(t.dataset.okall){if(isPastLocked(S.date)){toast(lang==="ar"?"هذا اليوم مقفل — أدخل الرمز السري أولاً":"Jour verrouillé — entrez le code secret");return}if(S.shift==="Tous"){toast(lang==="ar"?"اختر فريقك أولاً (A أو B أو N)":"Sélectionnez d'abord votre équipe (A, B ou N)");return}const kind=t.dataset.okall,isS=kind==="sa",src=isS?DATA.sa:DATA.re,cs=isS?["J","K","L"]:["E","F","G"],lb=shLbls(),act=[cs[Math.max(0,lb.indexOf(normSh(S.shift)))]];const rows=src.filter(r=>r.u===uep&&(!q||(r.g||r.d||"").toLowerCase().includes(q.toLowerCase())||(r.t||r.c||"").toLowerCase().includes(q.toLowerCase())));rows.forEach(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});act.forEach(c=>{o[c]="OK";clrSh(kind,r.r,c)});push(kind,r.r)});save();toast(lang==="ar"?"تمت تعبئة الكل بالأخضر ✔":"Tout passé en OK ✔");render();return}
-const{k,r,c}=t.dataset,lb=shLbls(),cs=k==="sa"?["J","K","L"]:["E","F","G"];if(isPastLocked(S.date)){toast(lang==="ar"?"هذا اليوم مقفل — أدخل الرمز السري أولاً":"Jour verrouillé — entrez le code secret");return}if(S.shift==="Tous"){toast(lang==="ar"?"اختر فريقك أولاً (A أو B أو N) للتعديل":"Sélectionnez votre équipe (A, B ou N) pour modifier");return}const actCol=cs[Math.max(0,lb.indexOf(normSh(S.shift)))];if(c!==actCol){toast(lang==="ar"?`هذا الحقل خاص بالفريق ${shDisp(lb[cs.indexOf(c)])} ولا يمكنك تغييره`:`Verrouillé : réservé à l'équipe ${shDisp(lb[cs.indexOf(c)])}`);return}const o=S[k][r]||(S[k][r]={}),seq=k==="sa"?["","OK","NOK"]:["","OK","NOK","NA"];const curV=o[c]||"";o[c]=seq[(seq.indexOf(curV)+1)%seq.length];if(o[c]!=="NOK")clrSh(k,r,c);const it=(k==="sa"?DATA.sa:DATA.re).find(x=>x.r==r);logAudit({sh:shDisp(lb[cs.indexOf(c)]||S.shift),lbl:(it?it.u+" · "+(it.g||it.c):"#"+r),val:o[c]||"—"});save();push(k,r);render()});
+if(t.dataset.okall){if(isPastLocked(S.date)){toast(lang==="ar"?"هذا اليوم مقفل — أدخل الرمز السري أولاً":"Jour verrouillé — entrez le code secret");return}if(S.shift==="Tous"){toast(lang==="ar"?"اختر فريقك أولاً (A أو B أو N)":"Sélectionnez d'abord votre équipe (A, B ou N)");return}const kind=t.dataset.okall,isS=kind==="sa",src=isS?DATA.sa:DATA.re,cs=isS?["J","K","L"]:["E","F","G"],lb=shLbls(),act=[cs[Math.max(0,lb.indexOf(normSh(S.shift)))]];const rows=src.filter(r=>r.u===uep&&(!q||(r.g||r.d||"").toLowerCase().includes(q.toLowerCase())||(r.t||r.c||"").toLowerCase().includes(q.toLowerCase())));rows.forEach(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});act.forEach(c=>{o[c]="OK"});push(kind,r.r)});save();toast(lang==="ar"?"تمت تعبئة الكل بالأخضر ✔":"Tout passé en OK ✔");render();return}
+const{k,r,c}=t.dataset,lb=shLbls(),cs=k==="sa"?["J","K","L"]:["E","F","G"];if(isPastLocked(S.date)){toast(lang==="ar"?"هذا اليوم مقفل — أدخل الرمز السري أولاً":"Jour verrouillé — entrez le code secret");return}if(S.shift==="Tous"){toast(lang==="ar"?"اختر فريقك أولاً (A أو B أو N) للتعديل":"Sélectionnez votre équipe (A, B ou N) pour modifier");return}const actCol=cs[Math.max(0,lb.indexOf(normSh(S.shift)))];if(c!==actCol){toast(lang==="ar"?`هذا الحقل خاص بالفريق ${shDisp(lb[cs.indexOf(c)])} ولا يمكنك تغييره`:`Verrouillé : réservé à l'équipe ${shDisp(lb[cs.indexOf(c)])}`);return}const o=S[k][r]||(S[k][r]={}),seq=k==="sa"?["","OK","NOK"]:["","OK","NOK","NA"];const curV=o[c]||"";o[c]=seq[(seq.indexOf(curV)+1)%seq.length];/* preserve plan d'action & details hidden until NOK */const it=(k==="sa"?DATA.sa:DATA.re).find(x=>x.r==r);logAudit({sh:shDisp(lb[cs.indexOf(c)]||S.shift),lbl:(it?it.u+" · "+(it.g||it.c):"#"+r),val:o[c]||"—"});save();push(k,r);render()});
 $("m").addEventListener("input",e=>{const t=e.target;if(t.id==="q"){q=t.value;const p=t.selectionStart;render();const n=$("q");n.focus();n.setSelectionRange(p,p);return}if(!t.dataset.c)return;if(isPastLocked(S.date)||S.shift==="Tous"||(t.dataset.sh&&t.dataset.sh!==S.shift))return;const sh=t.dataset.sh||S.shift;setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);try{localStorage.setItem(MODS[mod].key,JSON.stringify(STATES[mod]))}catch(ex){}clearTimeout(t._t);t._t=setTimeout(()=>{save();push(t.dataset.k,t.dataset.r)},350)});
 $("m").addEventListener("focusout",()=>{setTimeout(()=>{if(window._needRender&&!isEd()){window._needRender=false;render()}},180)});
 $("m").addEventListener("change",e=>{const t=e.target;if(t.tagName==="SELECT"&&t.dataset.ctrlSh){const sh=t.dataset.ctrlSh;if(isPastLocked(S.date)||S.shift==="Tous"||sh!==S.shift)return;if(!S.ctrl)S.ctrl={};S.ctrl[sh]=t.value;logAudit({sh:shDisp(sh),lbl:"Contrôleur · "+S.date,val:t.value||"—"});save();if(typeof sbUpsert==="function"&&typeof isSb==="function"&&isSb()){const fp=mod==="f2"?"f2":"p21";sbUpsert(`${fp}_hist_${S.date}_${sh}`,buildShSlice(mod,S,sh,Date.now())).catch(()=>{})}if(typeof paintHdrCtrl==="function")paintHdrCtrl();if(typeof syncTopCtrlSelect==="function")syncTopCtrlSelect();if(typeof syncTopCtrlSelect==="function")syncTopCtrlSelect();toast((lang==="ar"?"تم حفظ المدقق: ":"Contrôleur enregistré : ")+(t.value||"—"));return}if(t.tagName==="SELECT"&&t.dataset.c){if(isPastLocked(S.date)||S.shift==="Tous"||(t.dataset.sh&&t.dataset.sh!==S.shift))return;const sh=t.dataset.sh||S.shift;setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);save();push(t.dataset.k,t.dataset.r);if(view==="d")render()}});
@@ -1949,7 +1949,36 @@ function syncTopCtrlSelect(){
   sel.value=v;
 }
 
-if(mod==="f2"&&S.shift==="N")S.shift="C";$("dt").value=S.date;$("sh").value=shDisp(S.shift);$("dt").onchange=()=>switchDate($("dt").value);$("sh").onchange=()=>{S.shift=normSh($("sh").value);save();render()};
+
+(function _migrateCToN(){
+  try{
+    const migObj=obj=>{
+      if(!obj||typeof obj!=="object")return;
+      if(obj.shift==="C")obj.shift="N";
+      if(obj.ctrl&&obj.ctrl.C!==undefined){if(obj.ctrl.N===undefined)obj.ctrl.N=obj.ctrl.C;delete obj.ctrl.C;}
+      if(obj._shTs&&obj._shTs.C!==undefined){if(obj._shTs.N===undefined)obj._shTs.N=obj._shTs.C;delete obj._shTs.C;}
+      ["sa","sr"].forEach(k=>{
+        if(!obj[k]||typeof obj[k]!=="object")return;
+        Object.values(obj[k]).forEach(it=>{
+          if(it&&it.bySh&&it.bySh.C!==undefined){
+            if(it.bySh.N===undefined)it.bySh.N=it.bySh.C;
+            delete it.bySh.C;
+          }
+        });
+      });
+    };
+    if(typeof STATES!=="undefined"&&STATES.f2)migObj(STATES.f2);
+    if(typeof HISTS!=="undefined"&&HISTS.f2){Object.values(HISTS.f2).forEach(migObj);}
+    if(localStorage.getItem("synthese_c2n_v1")!=="1"){
+      if(typeof MODS!=="undefined"&&MODS.f2){
+        if(STATES.f2)localStorage.setItem(MODS.f2.key,JSON.stringify(STATES.f2));
+        if(HISTS.f2)localStorage.setItem(MODS.f2.key+"_hist",JSON.stringify(HISTS.f2));
+      }
+      localStorage.setItem("synthese_c2n_v1","1");
+    }
+  }catch(e){}
+})();
+if(S.shift==="C")S.shift="N";$("dt").value=S.date;$("sh").value=normSh(S.shift);$("dt").onchange=()=>switchDate($("dt").value);$("sh").onchange=()=>{S.shift=normSh($("sh").value);save();render()};
 if($("hdr_ctrl_sel")){
   $("hdr_ctrl_sel").onchange=e=>{
     const sh=S.shift;
@@ -2086,7 +2115,7 @@ if(mod==="f2"){
     pXml=setFV(pXml,"I"+row,it?it.st:"",false);
     if(it)pXml=_xlFitText(pXml,row,[[it.c,50],[it.act,50],[it.pil,16]],28);
   }
-  d=fillK3Synthese(d,setC,S.shift==="Tous"?["A","B","C"]:[eq]);
+  d=fillK3Synthese(d,setC,S.shift==="Tous"?["A","B","N"]:[normSh(eq)]);
   z.file("xl/worksheets/sheet4.xml",pXml);
 }else{
   const eq=S.shift==="Tous"?"B":S.shift;
@@ -2115,13 +2144,13 @@ try{if(!localStorage.getItem("k3_seed_1213_18_n_v1")){
   const ds=["2026-12-13","2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18"],nowB=Date.now(),batchB=[];
   ds.forEach(dk=>{
     const src=K3_SEED_HIST[dk];if(!src)return;
-    const base=HISTS.f2[dk]||{date:dk,shift:"C",pdp:false,sa:{},sr:{},ts:nowB,_shTs:{}};
-    const sl=buildShSlice("f2",src,"C",nowB);
+    const base=HISTS.f2[dk]||{date:dk,shift:"N",pdp:false,sa:{},sr:{},ts:nowB,_shTs:{}};
+    const sl=buildShSlice("f2",src,"N",nowB);
     mergeShSlice("f2",base,sl);
     base.pdp=false;base.ts=nowB;
     HISTS.f2[dk]=base;
     if(STATES.f2.date===dk){mergeShSlice("f2",STATES.f2,sl);STATES.f2.pdp=false;localStorage.setItem(MODS.f2.key,JSON.stringify(STATES.f2));}
-    batchB.push({id:`f2_hist_${dk}_C`,data:sl,updated_at:new Date().toISOString()});
+    batchB.push({id:`f2_hist_${dk}_N`,data:sl,updated_at:new Date().toISOString()});
     batchB.push({id:`f2_pdp_${dk}`,data:{pdp:false,ts:nowB},updated_at:new Date().toISOString()});
   });
   localStorage.setItem(MODS.f2.key+"_hist",JSON.stringify(HISTS.f2));
