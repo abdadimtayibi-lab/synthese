@@ -843,7 +843,7 @@ function mergeShSlice(curMod,target,sl){
   });
   return true;
 }
-const saveHist=(localOnly=false)=>{try{const h=HISTS[mod],now=Date.now();const prev=h[S.date]||{};const curTs=prev._shTs?{...prev._shTs}:{};if(!localOnly)activeShifts().forEach(sh=>{curTs[sh]=now});const snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),ctrl:{...(S.ctrl||{})},sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:localOnly?(prev.ts||0):now,_shTs:curTs};h[S.date]=snap;const ks=Object.keys(h).sort();while(ks.length>45){delete h[ks.shift()]}localStorage.setItem(MODS[mod].key+"_hist",JSON.stringify(h));if(localOnly)return;if(sbUrl&&sbKey){const fp=MODS[mod].fb,rows=activeShifts().map(sh=>({id:`${fp}_hist_${S.date}_${sh}`,data:buildShSlice(mod,S,sh,now),updated_at:new Date().toISOString()}));rows.push({id:`${fp}_pdp_${S.date}`,data:{pdp:Boolean(S.pdp),ts:now},updated_at:new Date().toISOString()});fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(rows)}).catch(()=>{})}else if(fb){fetch(`${fb}/${MODS[mod].fb}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).catch(()=>{})}}catch(e){}};
+const saveHist=(localOnly=false)=>{try{const h=HISTS[mod],now=Date.now();const prev=h[S.date]||{};const curTs=prev._shTs?{...prev._shTs}:{};if(!localOnly){activeShifts().forEach(sh=>{curTs[sh]=now});S._shTs={...(S._shTs||{}),...curTs};}const snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),ctrl:{...(S.ctrl||{})},sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:localOnly?(prev.ts||0):now,_shTs:curTs};h[S.date]=snap;const ks=Object.keys(h).sort();while(ks.length>45){delete h[ks.shift()]}localStorage.setItem(MODS[mod].key+"_hist",JSON.stringify(h));if(localOnly)return;if(sbUrl&&sbKey){const fp=MODS[mod].fb,rows=activeShifts().map(sh=>({id:`${fp}_hist_${S.date}_${sh}`,data:buildShSlice(mod,S,sh,now),updated_at:new Date().toISOString()}));rows.push({id:`${fp}_pdp_${S.date}`,data:{pdp:Boolean(S.pdp),ts:now},updated_at:new Date().toISOString()});fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(rows)}).catch(()=>{})}else if(fb){fetch(`${fb}/${MODS[mod].fb}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).catch(()=>{})}}catch(e){}};
 const save=(localOnly=false)=>{try{localStorage.setItem(MODS[mod].key,JSON.stringify(S))}catch(e){}saveHist(localOnly)};
 function blankDay(){
   const d=MODS[mod].data,sa={},sr={},shs=["A","B","N"];
@@ -998,7 +998,7 @@ function push(kind,r){
   window._pT=setTimeout(()=>{
     const fp=MODS[mod].fb,now=Date.now();
     if(sbUrl&&sbKey){
-      const rows=activeShifts().map(sh=>({id:`${fp}_hist_${S.date}_${sh}`,data:buildShSlice(mod,S,sh,now),updated_at:new Date().toISOString()}));
+      if(!S._shTs)S._shTs={};if(HISTS[mod][S.date]&&!HISTS[mod][S.date]._shTs)HISTS[mod][S.date]._shTs={};activeShifts().forEach(sh=>{S._shTs[sh]=now;if(HISTS[mod][S.date])HISTS[mod][S.date]._shTs[sh]=now;});const rows=activeShifts().map(sh=>({id:`${fp}_hist_${S.date}_${sh}`,data:buildShSlice(mod,S,sh,now),updated_at:new Date().toISOString()}));
       fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(rows)}).then(()=>setSy("ok")).catch(()=>setSy("off"));
     }else if(fb){
       const snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),ctrl:{...(S.ctrl||{})},sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:now};
@@ -1074,7 +1074,11 @@ async function pull(force){
     let ch=0,hch=0;
     if(j.hist){Object.entries(j.hist).forEach(([dk,ho])=>{const lh=HISTS[cur][dk];if(ho&&(!lh||(ho.ts||0)>(lh.ts||0))){HISTS[cur][dk]=ho;if(dk===STATES[cur].date){if(ho.sa)STATES[cur].sa=JSON.parse(JSON.stringify(ho.sa));if(ho.sr)STATES[cur].sr=JSON.parse(JSON.stringify(ho.sr));STATES[cur].pdp=Boolean(ho.pdp);}hch++;ch++}});}
     (j.shSlices||[]).forEach(({dk,sl})=>{
+      if(!sl||!sl.sh)return;
       if(!HISTS[cur][dk])HISTS[cur][dk]={date:dk,shift:sl.sh,pdp:false,sa:{},sr:{},ts:sl.ts||0,_shTs:{}};
+      const stTs=(dk===STATES[cur].date&&STATES[cur]._shTs&&STATES[cur]._shTs[sl.sh])||0;
+      const hiTs=(HISTS[cur][dk]._shTs&&HISTS[cur][dk]._shTs[sl.sh])||0;
+      if((sl.ts||0)<=Math.max(stTs,hiTs))return;
       if(mergeShSlice(cur,HISTS[cur][dk],sl)){
         if(dk===STATES[cur].date)mergeShSlice(cur,STATES[cur],sl);
         hch++;ch++;
