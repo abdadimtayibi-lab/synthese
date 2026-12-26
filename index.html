@@ -1072,7 +1072,8 @@ async function pull(force){
       if(!j)return;
     }
     let ch=0,hch=0;
-    if(j.hist){Object.entries(j.hist).forEach(([dk,ho])=>{const lh=HISTS[cur][dk];if(ho&&(!lh||(ho.ts||0)>(lh.ts||0))){HISTS[cur][dk]=ho;if(dk===STATES[cur].date){if(ho.sa)STATES[cur].sa=JSON.parse(JSON.stringify(ho.sa));if(ho.sr)STATES[cur].sr=JSON.parse(JSON.stringify(ho.sr));STATES[cur].pdp=Boolean(ho.pdp);}hch++;ch++}});}
+    const _sliceDates=new Set((j.shSlices||[]).map(x=>x.dk));
+    if(j.hist){Object.entries(j.hist).forEach(([dk,ho])=>{if(_sliceDates.has(dk))return;const lh=HISTS[cur][dk];if(ho&&(!lh||(ho.ts||0)>(lh.ts||0))){HISTS[cur][dk]=ho;if(dk===STATES[cur].date){if(ho.sa)STATES[cur].sa=JSON.parse(JSON.stringify(ho.sa));if(ho.sr)STATES[cur].sr=JSON.parse(JSON.stringify(ho.sr));STATES[cur].pdp=Boolean(ho.pdp);}hch++;ch++}});}
     (j.shSlices||[]).forEach(({dk,sl})=>{
       if(!sl||!sl.sh)return;
       if(!HISTS[cur][dk])HISTS[cur][dk]={date:dk,shift:sl.sh,pdp:false,sa:{},sr:{},ts:sl.ts||0,_shTs:{}};
