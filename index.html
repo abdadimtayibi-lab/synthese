@@ -671,7 +671,7 @@ const I18N={
     set_rst:"Données locales ({m})",set_rst_d:"Restaurer les valeurs d'origine pour cette synthèse",set_rst_b:"🗑️ Réinitialiser",
     about:"À propos de l'application",
     about_d:"Application de suivi Conformité & Respect PDS Ferrage (F2/K3 : 301 contrôles, 50 respect — P21 : 135 contrôles, 50 respect). Export Excel et saisie 100% hors ligne.",
-    ver:"Version 2.5 · 26/12/2026",
+    ver:"Version 2.6 · 26/12/2026",
     rst_t:"⚠️ Réinitialiser {m}",rst_b:"Effacer les modifications locales de cette synthèse et restaurer les données par défaut ?",
     cancel:"Annuler",confirm:"Confirmer",on:"Activé",off:"Désactivé",
     tr_done:"Traduction terminée ✔",rst_done:"Données restaurées ✔",ex_ok:"Excel téléchargé ✔",
@@ -697,7 +697,7 @@ const I18N={
     set_rst:"البيانات المحلية ({m})",set_rst_d:"استرجاع البيانات الافتراضية لهذا القسم فقط",set_rst_b:"🗑️ إعادة تعيين",
     about:"حول التطبيق",
     about_d:"تطبيق تتبع المطابقة واحترام خطة المراقبة PDS Ferrage (قسم F2/K3: 301 نقطة فحص و50 معيار احترام — قسم P21: 135 نقطة فحص و50 معيار احترام). يعمل ويدعم تصدير Excel بدون إنترنت.",
-    ver:"الإصدار 2.5 · 26/12/2026",
+    ver:"الإصدار 2.6 · 26/12/2026",
     rst_t:"⚠️ إعادة تعيين {m}",rst_b:"هل تريد مسح التعديلات المحلية لهذا القسم واستعادة البيانات الافتراضية؟",
     cancel:"إلغاء",confirm:"تأكيد",on:"مفعّل",off:"معطّل",
     tr_done:"تمت الترجمة ✔",rst_done:"تمت استعادة البيانات ✔",ex_ok:"تم تحميل ملف Excel ✔",
@@ -927,9 +927,9 @@ const getCtrlVal=sh=>{if(!S.ctrl)S.ctrl={};const opts=getCtrlOpts(sh);if(S.ctrl[
 const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const _unlockedDates=new Set();
 const isNightShift=sh=>sh==="C"||sh==="N";
-const lockCutoffMs=(dt,sh)=>{const p=String(dt||"").split("-").map(Number);if(p.length!==3||p.some(isNaN))return 0;const n=isNightShift(sh);return new Date(p[0],p[1]-1,p[2]+1,n?7:0,n?30:0,0,0).getTime()};
-const isPastLocked=(dt,sh)=>{if(!dt||_unlockedDates.has(dt))return false;const u=sh===undefined?S.shift:sh;if(u==="Tous")return dt<todayStr();return Date.now()>=lockCutoffMs(dt,u)};
-const pastLockBar=()=>{const dt=S.date;if(!dt)return"";if(dt<todayStr()&&isNightShift(S.shift)&&!isPastLocked(dt)&&!_unlockedDates.has(dt))return`<div class="pdp-ban" style="background:rgba(59,130,246,.1);border-color:rgba(59,130,246,.45)"><span>🌙 <b>${lang==="ar"?"فريق N":"Équipe N"}</b> (${esc(dt)}) — ${lang==="ar"?"التعديل متاح حتى الساعة 07:30 صباحاً قبل قفل الأرشيف":"Saisie ouverte jusqu'à 07h30 avant verrouillage"}</span></div>`;if(!isPastLocked(dt)&&!_unlockedDates.has(dt))return"";if(isPastLocked(dt))return`<div class="pdp-ban arch-lock-ban"><span class="arch-lock-txt">🔒 ${lang==="ar"?"الأرشيف محمي":"Archive protégée"} (${esc(dt)})</span><button type="button" class="bsm" style="border-color:#dc2626;color:#dc2626;background:var(--sf);animation:none" data-unlock-day="1">🔓 ${lang==="ar"?"فتح التعديل":"Déverrouiller"}</button></div>`;return`<div class="pdp-ban" style="background:rgba(22,163,74,.1);border-color:rgba(22,163,74,.45)"><span>🔓 ${lang==="ar"?"تم فتح تعديل أرشيف يوم":"Archive déverrouillée"} <b>${esc(dt)}</b> ${lang==="ar"?"مؤقتاً":"temporairement"}</span><button type="button" class="bsm" data-lock-day="1">🔒 ${lang==="ar"?"إعادة القفل":"Reverrouiller"}</button></div>`};
+const lockCutoffMs=(dt,sh)=>{const p=String(dt||"").split("-").map(Number);if(p.length!==3||p.some(isNaN))return 0;return new Date(p[0],p[1]-1,p[2]+1,0,0,0,0).getTime()};
+const isPastLocked=(dt,sh)=>{if(!dt||_unlockedDates.has(dt))return false;return dt<todayStr()};
+const pastLockBar=()=>{const dt=S.date;if(!dt)return"";if(!isPastLocked(dt)&&!_unlockedDates.has(dt))return"";if(isPastLocked(dt))return`<div class="pdp-ban arch-lock-ban"><span class="arch-lock-txt">🔒 ${lang==="ar"?"الأرشيف محمي":"Archive protégée"} (${esc(dt)})</span><button type="button" class="bsm" style="border-color:#dc2626;color:#dc2626;background:var(--sf);animation:none" data-unlock-day="1">🔓 ${lang==="ar"?"فتح التعديل":"Déverrouiller"}</button></div>`;return`<div class="pdp-ban" style="background:rgba(22,163,74,.1);border-color:rgba(22,163,74,.45)"><span>🔓 ${lang==="ar"?"تم فتح تعديل أرشيف يوم":"Archive déverrouillée"} <b>${esc(dt)}</b> ${lang==="ar"?"مؤقتاً":"temporairement"}</span><button type="button" class="bsm" data-lock-day="1">🔒 ${lang==="ar"?"إعادة القفل":"Reverrouiller"}</button></div>`};
 function ctrlBar(editable){
   if(!S.ctrl)S.ctrl={};
   const shs=activeShifts(),isAr=lang==="ar",lbl=isAr?"👤 المدقق (Contrôleur)":"👤 Contrôleur";
@@ -2247,5 +2247,5 @@ if(!localStorage.getItem("k3_fix_1210_arma_v1")&&K3_SEED_HIST["2026-12-10"]){
 }}catch(e){}
 render();
 if(isOnlineCfg())pull();
-if("serviceWorker" in navigator){addEventListener("load",()=>{navigator.serviceWorker.getRegistrations().then(regs=>regs.forEach(r=>{try{r.update()}catch(e){}})).catch(()=>{});navigator.serviceWorker.register("sw.js?v=2.5").then(r=>{if(r&&r.update)r.update()}).catch(()=>{})});}
+if("serviceWorker" in navigator){addEventListener("load",()=>{navigator.serviceWorker.getRegistrations().then(regs=>regs.forEach(r=>{try{r.update()}catch(e){}})).catch(()=>{});navigator.serviceWorker.register("sw.js?v=2.6").then(r=>{if(r&&r.update)r.update()}).catch(()=>{})});}
 </script></body></html>
