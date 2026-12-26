@@ -671,7 +671,7 @@ const I18N={
     set_rst:"Données locales ({m})",set_rst_d:"Restaurer les valeurs d'origine pour cette synthèse",set_rst_b:"🗑️ Réinitialiser",
     about:"À propos de l'application",
     about_d:"Application de suivi Conformité & Respect PDS Ferrage (F2/K3 : 301 contrôles, 50 respect — P21 : 135 contrôles, 50 respect). Export Excel et saisie 100% hors ligne.",
-    ver:"Version 2.7 · 26/12/2026",
+    ver:"Version 2.8 · 26/12/2026",
     rst_t:"⚠️ Réinitialiser {m}",rst_b:"Effacer les modifications locales de cette synthèse et restaurer les données par défaut ?",
     cancel:"Annuler",confirm:"Confirmer",on:"Activé",off:"Désactivé",
     tr_done:"Traduction terminée ✔",rst_done:"Données restaurées ✔",ex_ok:"Excel téléchargé ✔",
@@ -697,7 +697,7 @@ const I18N={
     set_rst:"البيانات المحلية ({m})",set_rst_d:"استرجاع البيانات الافتراضية لهذا القسم فقط",set_rst_b:"🗑️ إعادة تعيين",
     about:"حول التطبيق",
     about_d:"تطبيق تتبع المطابقة واحترام خطة المراقبة PDS Ferrage (قسم F2/K3: 301 نقطة فحص و50 معيار احترام — قسم P21: 135 نقطة فحص و50 معيار احترام). يعمل ويدعم تصدير Excel بدون إنترنت.",
-    ver:"الإصدار 2.7 · 26/12/2026",
+    ver:"الإصدار 2.8 · 26/12/2026",
     rst_t:"⚠️ إعادة تعيين {m}",rst_b:"هل تريد مسح التعديلات المحلية لهذا القسم واستعادة البيانات الافتراضية؟",
     cancel:"إلغاء",confirm:"تأكيد",on:"مفعّل",off:"معطّل",
     tr_done:"تمت الترجمة ✔",rst_done:"تمت استعادة البيانات ✔",ex_ok:"تم تحميل ملف Excel ✔",
@@ -1719,8 +1719,18 @@ function fillK3Synthese(dXml,setC,shifts,srObj){
   const wk=isoWeekInfo(S.date),pDt=S.date.split("-"),ddmmyy=`${pDt[2]}/${pDt[1]}/${pDt[0].slice(2)}`;
   const activeEqs=normShifts.filter(sh=>(DATA_F2.sa||[]).some(item=>{const o=S.sa[item.r];const v=o&&o[SC[sh]||"K"];return v==="OK"||v==="NOK"}));
   const eqHdr=(activeEqs.length?activeEqs:normShifts).join("+");
-  dXml=setFCache(dXml,"A8","Suivi hebdomadaire des défauts PDS "+ddmmyy+" EQ: "+eqHdr,false);
-  dXml=setFCache(dXml,"A43","SUIVI PAR JOUR DES DÉFAUTS ÉQUIPE: "+eqHdr+" "+wk.sem,false);
+  const ddmmyyyy=`${pDt[2]}/${pDt[1]}/${pDt[0]}`,semNum=String(Number(wk.sem.slice(1))||wk.sem.slice(1));
+  const _t={
+    A8:"Suivi hebdomadaire des défauts PDS "+ddmmyy+" EQ: "+eqHdr,
+    A43:"SUIVI PAR JOUR DES DÉFAUTS ÉQUIPE: "+eqHdr+" "+wk.sem,
+    A85:"TOP DÉFAUTS DU JOUR "+ddmmyyyy+" ÉQUIPE: "+eqHdr,
+    A104:"SUIVI PAR SEMAINE DES DÉFAUTS PDS ÉQUIPE : "+eqHdr,
+    A156:"TOP DÉFAUTS DE LA SEMAINE "+semNum+" EQ: "+eqHdr,
+    A189:"Suivi hebdomadaire des défauts PDS la Semaine "+semNum+" ÉQUIPE "+eqHdr
+  };
+  dXml=dXml.replace(/&amp;" ÉQUIPE B"<\/f>/g,'&amp;" ÉQUIPE '+eqHdr+'"</f>');
+  Object.entries(_t).forEach(([ref,val])=>{dXml=setFCache(dXml,ref,val,false)});
+  window._lastK3ChartTitles=_t;
   let kOk=0,kNok=0,kAct=0;
   DATA_F2.sa.forEach(item=>{
     const o=S.sa[item.r];if(!o)return;
@@ -1832,6 +1842,16 @@ function fillK3Synthese(dXml,setC,shifts,srObj){
   });
   return dXml;
 }
+async function updateK3Charts(z){
+  const t=window._lastK3ChartTitles;if(!t)return;
+  const map=[["xl/charts/chart1.xml",t.A8],["xl/charts/chart2.xml",t.A43],["xl/charts/chart3.xml",t.A85],["xl/charts/chart4.xml",t.A104],["xl/charts/chart5.xml",t.A156],["xl/charts/chart6.xml",t.A189]];
+  for(const[fn,val]of map){
+    const f=z.file(fn);if(!f||!val)continue;
+    let cx=await f.async("string");
+    cx=cx.replace(/(<c:title>[\s\S]*?<c:pt idx="0"><c:v>)([\s\S]*?)(<\/c:v><\/c:pt>)/,(_,p1,_old,p3)=>p1+esc(_xlClean(val))+p3);
+    z.file(fn,cx);
+  }
+}
 async function exportAllTeamsXlsx(){
   if(mod!=="f2"){return exportXlsx()}
   try{
@@ -1872,7 +1892,9 @@ async function exportAllTeamsXlsx(){
       pXml=setFV(pXml,"B"+row,it?idx+1:"",!!it);pXml=setFV(pXml,"C"+row,it?it.u:"",false);pXml=setFV(pXml,"D"+row,it?it.eq:"",false);pXml=setFV(pXml,"E"+row,it?it.c:"",false);pXml=setFV(pXml,"F"+row,it?it.act:"",false);pXml=setFV(pXml,"G"+row,it?it.pil:"",false);pXml=setFV(pXml,"H"+row,it&&it.del!==""?it.del:"",!!(it&&it.del!==""));pXml=setFV(pXml,"I"+row,it?it.st:"",false);
       if(it)pXml=_xlFitText(pXml,row,[[it.c,50],[it.act,50],[it.pil,16]],28);
     }
+    pXml=setFV(pXml,"C68",ser(S.date),true);
     d=fillK3Synthese(d,setC,["A","B","N"],S.sr);
+    await updateK3Charts(z);
     z.file("xl/worksheets/sheet1.xml",a);z.file("xl/worksheets/sheet2.xml",b);z.file("xl/worksheets/sheet3.xml",d);z.file("xl/worksheets/sheet4.xml",pXml);
     let w=await z.file("xl/workbook.xml").async("string");if(!/fullCalcOnLoad=/.test(w))w=w.replace("<calcPr ",'<calcPr fullCalcOnLoad="1" ');z.file("xl/workbook.xml",w);
     if(z.file("xl/calcChain.xml")){z.remove("xl/calcChain.xml");let ct=await z.file("[Content_Types].xml").async("string");ct=ct.replace(/<Override[^>]*calcChain\.xml[^>]*\/?>/g,"");z.file("[Content_Types].xml",ct);let rl=await z.file("xl/_rels/workbook.xml.rels").async("string");rl=rl.replace(/<Relationship[^>]*calcChain\.xml[^>]*\/?>/g,"");z.file("xl/_rels/workbook.xml.rels",rl);}
@@ -2192,7 +2214,9 @@ if(mod==="f2"){
     pXml=setFV(pXml,"I"+row,it?it.st:"",false);
     if(it)pXml=_xlFitText(pXml,row,[[it.c,50],[it.act,50],[it.pil,16]],28);
   }
+  pXml=setFV(pXml,"C68",ser(S.date),true);
   d=fillK3Synthese(d,setC,S.shift==="Tous"?["A","B","N"]:[normSh(eq)],S.sr);
+  await updateK3Charts(z);
   z.file("xl/worksheets/sheet4.xml",pXml);
 }else{
   const eq=S.shift==="Tous"?"B":S.shift;
@@ -2247,5 +2271,5 @@ if(!localStorage.getItem("k3_fix_1210_arma_v1")&&K3_SEED_HIST["2026-12-10"]){
 }}catch(e){}
 render();
 if(isOnlineCfg())pull();
-if("serviceWorker" in navigator){addEventListener("load",()=>{navigator.serviceWorker.getRegistrations().then(regs=>regs.forEach(r=>{try{r.update()}catch(e){}})).catch(()=>{});navigator.serviceWorker.register("sw.js?v=2.7").then(r=>{if(r&&r.update)r.update()}).catch(()=>{})});}
+if("serviceWorker" in navigator){addEventListener("load",()=>{navigator.serviceWorker.getRegistrations().then(regs=>regs.forEach(r=>{try{r.update()}catch(e){}})).catch(()=>{});navigator.serviceWorker.register("sw.js?v=2.8").then(r=>{if(r&&r.update)r.update()}).catch(()=>{})});}
 </script></body></html>
