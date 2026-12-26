@@ -898,41 +898,18 @@ function copyShFrom(dstSa,dstSr,srcSa,srcSr,sh,resetToOk=false){
 function switchDate(nd){
   if(!nd||nd===S.date)return;
   save(true);
-  const prevKeys=Object.keys(HISTS[mod]).filter(k=>k<nd&&HISTS[mod][k]&&!HISTS[mod][k].pdp&&HISTS[mod][k].sa).sort().reverse();
   const h=HISTS[mod][nd];
   const exists=Boolean(h&&h.sa&&h.sr);
-  const nextSa=exists?JSON.parse(JSON.stringify(h.sa)):{};
-  const nextSr=exists?JSON.parse(JSON.stringify(h.sr)):{};
+  const b=exists?null:blankDay();
+  const nextSa=exists?JSON.parse(JSON.stringify(h.sa)):b.sa;
+  const nextSr=exists?JSON.parse(JSON.stringify(h.sr)):b.sr;
   const nextPdp=exists?Boolean(h.pdp):false;
-  const carriedShifts=[];
-  if(!nextPdp){
-    shLbls().forEach(sh=>{
-      if(!hasShData(nextSa,sh)&&!isPastLocked(nd,sh)){
-        const pk=prevKeys.find(k=>hasShData(HISTS[mod][k].sa,sh));
-        if(pk){copyShFrom(nextSa,nextSr,HISTS[mod][pk].sa,HISTS[mod][pk].sr,sh,true);carriedShifts.push(sh);}
-        else if(S.date<nd&&!S.pdp&&hasShData(S.sa,sh)){copyShFrom(nextSa,nextSr,S.sa,S.sr,sh,true);carriedShifts.push(sh);}
-        else{copyShFrom(nextSa,nextSr,{},{},sh,true);carriedShifts.push(sh);}
-      }
-    });
-  }
   S.date=nd;$("dt").value=nd;
   S.sa=nextSa;S.sr=nextSr;S.pdp=nextPdp;S.ctrl=(exists&&h.ctrl)?{...h.ctrl}:{};
   S._shTs=(exists&&h._shTs)?{...h._shTs}:{};
-  S._autoOk=(exists&&h._autoOk)?{...h._autoOk}:{};
-  const carried=carriedShifts.length;
-  if(carried&&!exists)toast((lang==="ar"?"يوم جديد — جميع الفرق (A/B/N) ضُبطت على OK مع حفظ خطط العمل والمسؤولين مخفية حتى NOK: ":"Nouveau jour — toutes les équipes (A/B/N) passées en OK (plans/pilotes conservés, masqués jusqu'à NOK) : ")+nd);
-  else if(carried)toast((lang==="ar"?"تم فتح يوم "+nd+" — تم ضبط الفرق الفارغة ("+carriedShifts.map(shDisp).join("/")+") على OK":"Jour "+nd+" — équipes vides ("+carriedShifts.map(shDisp).join("/")+") passées en OK"));
-  else toast((lang==="ar"?"تم فتح أرشيف يوم ":"Archive du ")+nd+(S.pdp?" (PDP)":""));
-  // Keep auto-carried OK rows local-only with ts=0 & _autoOk=true so real Supabase data (NOK/OK) ALWAYS wins on pull!
-  if(carried){
-    carriedShifts.forEach(sh=>{S._shTs[sh]=0;S._autoOk[sh]=true;});
-    if(HISTS[mod][S.date]){
-      const hObj=HISTS[mod][S.date];
-      if(!hObj._shTs)hObj._shTs={};
-      if(!hObj._autoOk)hObj._autoOk={};
-      carriedShifts.forEach(sh=>{hObj._shTs[sh]=0;hObj._autoOk[sh]=true;});
-    }
-  }
+  S._autoOk={};
+  if(exists)toast((lang==="ar"?"تم فتح أرشيف يوم ":"Archive du ")+nd+(S.pdp?" (PDP)":""));
+  else toast((lang==="ar"?"يوم جديد فارغ: ":"Nouveau jour vierge : ")+nd);
   save(true);
   if(typeof pull==="function")pull(true);
   render();
