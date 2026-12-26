@@ -671,7 +671,7 @@ const I18N={
     set_rst:"Données locales ({m})",set_rst_d:"Restaurer les valeurs d'origine pour cette synthèse",set_rst_b:"🗑️ Réinitialiser",
     about:"À propos de l'application",
     about_d:"Application de suivi Conformité & Respect PDS Ferrage (F2/K3 : 301 contrôles, 50 respect — P21 : 135 contrôles, 50 respect). Export Excel et saisie 100% hors ligne.",
-    ver:"Version 2.2 · Hors ligne prêt",
+    ver:"Version 2.4 · 26/12/2026",
     rst_t:"⚠️ Réinitialiser {m}",rst_b:"Effacer les modifications locales de cette synthèse et restaurer les données par défaut ?",
     cancel:"Annuler",confirm:"Confirmer",on:"Activé",off:"Désactivé",
     tr_done:"Traduction terminée ✔",rst_done:"Données restaurées ✔",ex_ok:"Excel téléchargé ✔",
@@ -697,7 +697,7 @@ const I18N={
     set_rst:"البيانات المحلية ({m})",set_rst_d:"استرجاع البيانات الافتراضية لهذا القسم فقط",set_rst_b:"🗑️ إعادة تعيين",
     about:"حول التطبيق",
     about_d:"تطبيق تتبع المطابقة واحترام خطة المراقبة PDS Ferrage (قسم F2/K3: 301 نقطة فحص و50 معيار احترام — قسم P21: 135 نقطة فحص و50 معيار احترام). يعمل ويدعم تصدير Excel بدون إنترنت.",
-    ver:"الإصدار 2.2 · يعمل بدون إنترنت",
+    ver:"الإصدار 2.4 · 26/12/2026",
     rst_t:"⚠️ إعادة تعيين {m}",rst_b:"هل تريد مسح التعديلات المحلية لهذا القسم واستعادة البيانات الافتراضية؟",
     cancel:"إلغاء",confirm:"تأكيد",on:"مفعّل",off:"معطّل",
     tr_done:"تمت الترجمة ✔",rst_done:"تمت استعادة البيانات ✔",ex_ok:"تم تحميل ملف Excel ✔",
@@ -2111,6 +2111,7 @@ function setC(x,ref,val){const re=new RegExp('<c r="'+ref+'"([^>]*?)\\s*(/>|>[\\
 if(val===""||val==null||(typeof val==="number"&&!Number.isFinite(val)))n=`<c r="${ref}"${s}/>`;else if(typeof val==="number")n=`<c r="${ref}"${s}><v>${val}</v></c>`;else{const _tx=_xlClean(val);const _sp=/^\s|\s$|\s{2}/.test(_tx)?' xml:space="preserve"':"";n=`<c r="${ref}"${s} t="inlineStr"><is><t${_sp}>${esc(_tx)}</t></is></c>`;}return x.replace(re,()=>n)}
 function b64ToBytes(b64){const bin=atob(b64),len=bin.length,u8=new Uint8Array(len);for(let i=0;i<len;i++)u8[i]=bin.charCodeAt(i);return u8}
 async function exportXlsx(){try{
+if(mod==="f2"&&S.shift==="Tous"){return await exportAllTeamsXlsx()}
 let buf;
 if(mod==="f2"){buf=b64ToBytes(F2_XLSX_B64)}
 else{buf=b64ToBytes(P21_XLSX_B64)}
@@ -2242,5 +2243,5 @@ if(!localStorage.getItem("k3_fix_1210_arma_v1")&&K3_SEED_HIST["2026-12-10"]){
 }}catch(e){}
 render();
 if(isOnlineCfg())pull();
-if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>{if(r&&r.update)r.update()}).catch(()=>{}));
+if("serviceWorker" in navigator){addEventListener("load",()=>{navigator.serviceWorker.getRegistrations().then(regs=>regs.forEach(r=>{try{r.update()}catch(e){}})).catch(()=>{});navigator.serviceWorker.register("sw.js?v=2.4").then(r=>{if(r&&r.update)r.update()}).catch(()=>{})});}
 </script></body></html>
