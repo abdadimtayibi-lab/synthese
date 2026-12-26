@@ -843,8 +843,8 @@ function mergeShSlice(curMod,target,sl){
   });
   return true;
 }
-const saveHist=()=>{try{const h=HISTS[mod],now=Date.now();const curTs=(h[S.date]&&h[S.date]._shTs)?{...h[S.date]._shTs}:{};activeShifts().forEach(sh=>{curTs[sh]=now});const snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),ctrl:{...(S.ctrl||{})},sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:now,_shTs:curTs};h[S.date]=snap;const ks=Object.keys(h).sort();while(ks.length>45){delete h[ks.shift()]}localStorage.setItem(MODS[mod].key+"_hist",JSON.stringify(h));if(sbUrl&&sbKey){const fp=MODS[mod].fb,rows=activeShifts().map(sh=>({id:`${fp}_hist_${S.date}_${sh}`,data:buildShSlice(mod,S,sh,now),updated_at:new Date().toISOString()}));rows.push({id:`${fp}_pdp_${S.date}`,data:{pdp:Boolean(S.pdp),ts:now},updated_at:new Date().toISOString()});fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(rows)}).catch(()=>{})}else if(fb){fetch(`${fb}/${MODS[mod].fb}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).catch(()=>{})}}catch(e){}};
-const save=()=>{try{localStorage.setItem(MODS[mod].key,JSON.stringify(S))}catch(e){}saveHist()};
+const saveHist=(localOnly=false)=>{try{const h=HISTS[mod],now=Date.now();const prev=h[S.date]||{};const curTs=prev._shTs?{...prev._shTs}:{};if(!localOnly)activeShifts().forEach(sh=>{curTs[sh]=now});const snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),ctrl:{...(S.ctrl||{})},sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:localOnly?(prev.ts||0):now,_shTs:curTs};h[S.date]=snap;const ks=Object.keys(h).sort();while(ks.length>45){delete h[ks.shift()]}localStorage.setItem(MODS[mod].key+"_hist",JSON.stringify(h));if(localOnly)return;if(sbUrl&&sbKey){const fp=MODS[mod].fb,rows=activeShifts().map(sh=>({id:`${fp}_hist_${S.date}_${sh}`,data:buildShSlice(mod,S,sh,now),updated_at:new Date().toISOString()}));rows.push({id:`${fp}_pdp_${S.date}`,data:{pdp:Boolean(S.pdp),ts:now},updated_at:new Date().toISOString()});fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(rows)}).catch(()=>{})}else if(fb){fetch(`${fb}/${MODS[mod].fb}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).catch(()=>{})}}catch(e){}};
+const save=(localOnly=false)=>{try{localStorage.setItem(MODS[mod].key,JSON.stringify(S))}catch(e){}saveHist(localOnly)};
 function blankDay(){
   const d=MODS[mod].data,sa={},sr={},shs=["A","B","N"];
   d.sa.forEach(it=>{
@@ -896,7 +896,7 @@ function copyShFrom(dstSa,dstSr,srcSa,srcSr,sh,resetToOk=false){
 }
 function switchDate(nd){
   if(!nd||nd===S.date)return;
-  save();
+  save(true);
   const prevKeys=Object.keys(HISTS[mod]).filter(k=>k<nd&&HISTS[mod][k]&&!HISTS[mod][k].pdp&&HISTS[mod][k].sa).sort().reverse();
   const h=HISTS[mod][nd];
   const exists=Boolean(h&&h.sa&&h.sr);
@@ -920,13 +920,14 @@ function switchDate(nd){
   if(carried&&!exists)toast((lang==="ar"?"يوم جديد — جميع الفرق (A/B/N) ضُبطت على OK مع حفظ خطط العمل والمسؤولين مخفية حتى NOK: ":"Nouveau jour — toutes les équipes (A/B/N) passées en OK (plans/pilotes conservés, masqués jusqu'à NOK) : ")+nd);
   else if(carried)toast((lang==="ar"?"تم فتح يوم "+nd+" — تم ضبط الفرق الفارغة ("+carriedShifts.map(shDisp).join("/")+") على OK":"Jour "+nd+" — équipes vides ("+carriedShifts.map(shDisp).join("/")+") passées en OK"));
   else toast((lang==="ar"?"تم فتح أرشيف يوم ":"Archive du ")+nd+(S.pdp?" (PDP)":""));
-  save();
-  // Push ALL carried-over teams (not only activeShifts) to Supabase so A, B, and N all receive the OK initialization
-  if(carried&&sbUrl&&sbKey){
-    const now=Date.now(),fp=MODS[mod].fb;
-    const extraRows=carriedShifts.map(sh=>({id:`${fp}_hist_${S.date}_${sh}`,data:buildShSlice(mod,S,sh,now),updated_at:new Date().toISOString()}));
-    fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(extraRows)}).catch(()=>{});
+  // Keep auto-carried OK rows local-only with ts=0 so real Supabase data (NOK/OK) ALWAYS wins on pull!
+  if(carried&&HISTS[mod][S.date]){
+    const hObj=HISTS[mod][S.date];
+    if(!hObj._shTs)hObj._shTs={};
+    carriedShifts.forEach(sh=>{hObj._shTs[sh]=0});
   }
+  save(true);
+  if(typeof pull==="function")pull(true);
   render();
 }
 function isoWeekInfo(ds){const d=new Date((ds||S.date)+"T12:00:00");if(isNaN(d))return{sem:K3_ARCH.sem,dayIdx:0,dates:[]};const day=(d.getDay()+6)%7;const mon=new Date(d);mon.setDate(d.getDate()-day);const dates=[];for(let i=0;i<7;i++){const x=new Date(mon);x.setDate(mon.getDate()+i);dates.push(x.toISOString().slice(0,10))}const thu=new Date(d);thu.setDate(d.getDate()+3-day);const yStart=new Date(thu.getFullYear(),0,1);const wn=Math.ceil((((thu-yStart)/86400000)+1)/7);return{sem:"S"+String(wn).padStart(2,"0"),dayIdx:day,dates}}
@@ -1982,7 +1983,7 @@ function syncTopCtrlSelect(){
     }
   }catch(e){}
 })();
-if(S.shift==="C")S.shift="N";$("dt").value=S.date;$("sh").value=normSh(S.shift);$("dt").onchange=()=>switchDate($("dt").value);$("sh").onchange=()=>{S.shift=normSh($("sh").value);save();render()};
+if(S.shift==="C")S.shift="N";$("dt").value=S.date;$("sh").value=normSh(S.shift);$("dt").onchange=()=>switchDate($("dt").value);$("sh").onchange=()=>{S.shift=normSh($("sh").value);save(true);render()};
 if($("hdr_ctrl_sel")){
   $("hdr_ctrl_sel").onchange=e=>{
     const sh=S.shift;
