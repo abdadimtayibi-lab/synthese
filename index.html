@@ -671,7 +671,7 @@ const I18N={
     set_rst:"Données locales ({m})",set_rst_d:"Restaurer les valeurs d'origine pour cette synthèse",set_rst_b:"🗑️ Réinitialiser",
     about:"À propos de l'application",
     about_d:"Application de suivi Conformité & Respect PDS Ferrage (F2/K3 : 301 contrôles, 50 respect — P21 : 135 contrôles, 50 respect). Export Excel et saisie 100% hors ligne.",
-    ver:"Version 2.4 · 26/12/2026",
+    ver:"Version 2.5 · 26/12/2026",
     rst_t:"⚠️ Réinitialiser {m}",rst_b:"Effacer les modifications locales de cette synthèse et restaurer les données par défaut ?",
     cancel:"Annuler",confirm:"Confirmer",on:"Activé",off:"Désactivé",
     tr_done:"Traduction terminée ✔",rst_done:"Données restaurées ✔",ex_ok:"Excel téléchargé ✔",
@@ -697,7 +697,7 @@ const I18N={
     set_rst:"البيانات المحلية ({m})",set_rst_d:"استرجاع البيانات الافتراضية لهذا القسم فقط",set_rst_b:"🗑️ إعادة تعيين",
     about:"حول التطبيق",
     about_d:"تطبيق تتبع المطابقة واحترام خطة المراقبة PDS Ferrage (قسم F2/K3: 301 نقطة فحص و50 معيار احترام — قسم P21: 135 نقطة فحص و50 معيار احترام). يعمل ويدعم تصدير Excel بدون إنترنت.",
-    ver:"الإصدار 2.4 · 26/12/2026",
+    ver:"الإصدار 2.5 · 26/12/2026",
     rst_t:"⚠️ إعادة تعيين {m}",rst_b:"هل تريد مسح التعديلات المحلية لهذا القسم واستعادة البيانات الافتراضية؟",
     cancel:"إلغاء",confirm:"تأكيد",on:"مفعّل",off:"معطّل",
     tr_done:"تمت الترجمة ✔",rst_done:"تمت استعادة البيانات ✔",ex_ok:"تم تحميل ملف Excel ✔",
@@ -826,11 +826,13 @@ function buildShSlice(curMod,stObj,sh,ts){
   Object.entries(stObj.sr||{}).forEach(([r,o])=>{if(o)sr[r]={v:o[rc]||"",f:(o.bySh&&o.bySh[sh])?JSON.parse(JSON.stringify(o.bySh[sh])):{}};});
   return{date:stObj.date,sh,sa,sr,ctrl:(stObj.ctrl&&stObj.ctrl[sh])||((CTRL_BY_SH[sh]&&CTRL_BY_SH[sh].length===1)?CTRL_BY_SH[sh][0]:""),ts:ts||Date.now()};
 }
-function mergeShSlice(curMod,target,sl,force=false){
+window._dirtyKeys=window._dirtyKeys||new Set();
+window._lastEditTs=window._lastEditTs||{};
+function mergeShSlice(curMod,target,sl){
   if(!sl||!sl.sh)return false;
   const sh=sl.sh,sc={A:"J",B:"K",C:"L",N:"L"}[sh],rc={A:"E",B:"F",C:"G",N:"G"}[sh];
   if(!target._shTs)target._shTs={};
-  if(!force&&(sl.ts||0)<=(target._shTs[sh]||0))return false;
+  if((sl.ts||0)<=(target._shTs[sh]||0))return false;
   target._shTs[sh]=sl.ts||Date.now();
   if(target._autoOk)delete target._autoOk[sh];
   if(!target.sa)target.sa={};if(!target.sr)target.sr={};if(sl.ctrl!==undefined){if(!target.ctrl)target.ctrl={};target.ctrl[sh]=sl.ctrl||"";}
@@ -844,7 +846,7 @@ function mergeShSlice(curMod,target,sl,force=false){
   });
   return true;
 }
-const saveHist=(localOnly=false)=>{try{const h=HISTS[mod],now=Date.now();const prev=h[S.date]||{};const curTs=prev._shTs?{...prev._shTs}:{};const curAuto=S._autoOk?{...S._autoOk}:(prev._autoOk?{...prev._autoOk}:{});if(!localOnly){activeShifts().forEach(sh=>{curTs[sh]=now;delete curAuto[sh]});S._shTs={...(S._shTs||{}),...curTs};S._autoOk=curAuto;}const snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),ctrl:{...(S.ctrl||{})},sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:localOnly?(prev.ts||0):now,_shTs:curTs,_autoOk:curAuto};h[S.date]=snap;const ks=Object.keys(h).sort();while(ks.length>45){delete h[ks.shift()]}localStorage.setItem(MODS[mod].key+"_hist",JSON.stringify(h));if(localOnly)return;if(sbUrl&&sbKey){const fp=MODS[mod].fb,rows=activeShifts().map(sh=>({id:`${fp}_hist_${S.date}_${sh}`,data:buildShSlice(mod,S,sh,now),updated_at:new Date().toISOString()}));rows.push({id:`${fp}_pdp_${S.date}`,data:{pdp:Boolean(S.pdp),ts:now},updated_at:new Date().toISOString()});fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(rows)}).catch(()=>{})}else if(fb){fetch(`${fb}/${MODS[mod].fb}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).catch(()=>{})}}catch(e){}};
+const saveHist=(localOnly=false)=>{const h=HISTS[mod],now=Date.now(),dt=S.date,curMod=mod,shList=activeShifts();const prev=h[dt]||{};const curTs=prev._shTs?{...prev._shTs}:{};if(!localOnly){shList.forEach(sh=>{curTs[sh]=now;const dk=`${curMod}_${dt}_${sh}`;window._lastEditTs[dk]=now;window._dirtyKeys.add(dk)});S._shTs={...(S._shTs||{}),...curTs};S._autoOk={};}const snap={date:dt,shift:S.shift,pdp:Boolean(S.pdp),ctrl:{...(S.ctrl||{})},sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:localOnly?(prev.ts||0):now,_shTs:curTs};h[dt]=snap;try{const ks=Object.keys(h).sort();while(ks.length>30){delete h[ks.shift()]}localStorage.setItem(MODS[curMod].key+"_hist",JSON.stringify(h))}catch(e){try{const ks=Object.keys(h).sort();while(ks.length>10){delete h[ks.shift()]}localStorage.setItem(MODS[curMod].key+"_hist",JSON.stringify(h))}catch(e2){}}if(localOnly)return;if(sbUrl&&sbKey){const fp=MODS[curMod].fb,rows=shList.map(sh=>({id:`${fp}_hist_${dt}_${sh}`,data:buildShSlice(curMod,S,sh,now),updated_at:new Date().toISOString()}));rows.push({id:`${fp}_pdp_${dt}`,data:{pdp:Boolean(S.pdp),ts:now},updated_at:new Date().toISOString()});fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(rows)}).then(r=>{if(r&&r.ok){shList.forEach(sh=>{const dk=`${curMod}_${dt}_${sh}`;if((window._lastEditTs[dk]||0)<=now)window._dirtyKeys.delete(dk)});setSy("ok")}else setSy("off")}).catch(()=>setSy("off"))}else if(fb){fetch(`${fb}/${MODS[curMod].fb}/hist/${dt}.json`,{method:"PUT",body:JSON.stringify(snap)}).then(r=>{if(r&&r.ok)shList.forEach(sh=>{const dk=`${curMod}_${dt}_${sh}`;if((window._lastEditTs[dk]||0)<=now)window._dirtyKeys.delete(dk)})}).catch(()=>{})}};
 const save=(localOnly=false)=>{try{localStorage.setItem(MODS[mod].key,JSON.stringify(S))}catch(e){}saveHist(localOnly)};
 function blankDay(){
   const d=MODS[mod].data,sa={},sr={},shs=["A","B","N"];
@@ -982,8 +984,8 @@ function push(kind,r){
   window._pT=setTimeout(()=>{
     const fp=MODS[mod].fb,now=Date.now();
     if(sbUrl&&sbKey){
-      if(!S._shTs)S._shTs={};if(HISTS[mod][S.date]&&!HISTS[mod][S.date]._shTs)HISTS[mod][S.date]._shTs={};activeShifts().forEach(sh=>{S._shTs[sh]=now;if(HISTS[mod][S.date])HISTS[mod][S.date]._shTs[sh]=now;});const rows=activeShifts().map(sh=>({id:`${fp}_hist_${S.date}_${sh}`,data:buildShSlice(mod,S,sh,now),updated_at:new Date().toISOString()}));
-      fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(rows)}).then(()=>setSy("ok")).catch(()=>setSy("off"));
+      const _dt=S.date,_cm=mod,_shs=activeShifts();if(!S._shTs)S._shTs={};if(HISTS[_cm][_dt]&&!HISTS[_cm][_dt]._shTs)HISTS[_cm][_dt]._shTs={};_shs.forEach(sh=>{S._shTs[sh]=now;if(HISTS[_cm][_dt])HISTS[_cm][_dt]._shTs[sh]=now;const dk=`${_cm}_${_dt}_${sh}`;window._lastEditTs[dk]=now;window._dirtyKeys.add(dk)});const rows=_shs.map(sh=>({id:`${fp}_hist_${_dt}_${sh}`,data:buildShSlice(_cm,S,sh,now),updated_at:new Date().toISOString()}));
+      fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(rows)}).then(r=>{if(r&&r.ok){_shs.forEach(sh=>{const dk=`${_cm}_${_dt}_${sh}`;if((window._lastEditTs[dk]||0)<=now)window._dirtyKeys.delete(dk)});setSy("ok")}else setSy("off")}).catch(()=>setSy("off"));
     }else if(fb){
       const snap={date:S.date,shift:S.shift,pdp:Boolean(S.pdp),ctrl:{...(S.ctrl||{})},sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:now};
       fetch(`${fb}/${fp}/hist/${S.date}.json`,{method:"PUT",body:JSON.stringify(snap)}).then(()=>setSy("ok_fb")).catch(()=>setSy("off"));
@@ -1060,14 +1062,16 @@ async function pull(force){
     if(j.hist){Object.entries(j.hist).forEach(([dk,ho])=>{if(_sliceDates.has(dk))return;const lh=HISTS[cur][dk];if(ho&&(!lh||(ho.ts||0)>(lh.ts||0))){HISTS[cur][dk]=ho;if(dk===STATES[cur].date){if(ho.sa)STATES[cur].sa=JSON.parse(JSON.stringify(ho.sa));if(ho.sr)STATES[cur].sr=JSON.parse(JSON.stringify(ho.sr));STATES[cur].pdp=Boolean(ho.pdp);}hch++;ch++}});}
     (j.shSlices||[]).forEach(({dk,sl})=>{
       if(!sl||!sl.sh)return;
-      if(!HISTS[cur][dk])HISTS[cur][dk]={date:dk,shift:sl.sh,pdp:false,sa:{},sr:{},ts:sl.ts||0,_shTs:{},_autoOk:{}};
+      const editKey=`${cur}_${dk}_${sl.sh}`;
+      if(window._dirtyKeys&&window._dirtyKeys.has(editKey))return;
+      if(window._lastEditTs&&Date.now()-(window._lastEditTs[editKey]||0)<8000)return;
+      if(!HISTS[cur][dk])HISTS[cur][dk]={date:dk,shift:sl.sh,pdp:false,sa:{},sr:{},ts:sl.ts||0,_shTs:{}};
       const isLive=dk===STATES[cur].date;
-      const isAuto=Boolean((isLive&&STATES[cur]._autoOk&&STATES[cur]._autoOk[sl.sh])||(HISTS[cur][dk]._autoOk&&HISTS[cur][dk]._autoOk[sl.sh]));
       const stTs=(isLive&&STATES[cur]._shTs&&STATES[cur]._shTs[sl.sh])||0;
       const hiTs=(HISTS[cur][dk]._shTs&&HISTS[cur][dk]._shTs[sl.sh])||0;
-      if(!isAuto&&(sl.ts||0)<=Math.max(stTs,hiTs))return;
-      if(mergeShSlice(cur,HISTS[cur][dk],sl,isAuto)){
-        if(isLive)mergeShSlice(cur,STATES[cur],sl,isAuto);
+      if((sl.ts||0)<=Math.max(stTs,hiTs))return;
+      if(mergeShSlice(cur,HISTS[cur][dk],sl)){
+        if(isLive)mergeShSlice(cur,STATES[cur],sl);
         hch++;ch++;
       }
     });
@@ -1899,7 +1903,7 @@ const prefs=()=>{const m=mod==="f2"?"K3":"P21";return`
 </div>
 <div class="card">
   <div class="set-row"><div><b>🎨 ${T("set_th")}</b><div class="m">${T("set_th_d")}</div></div><div class="seg"><button type="button" id="th_l" class="${!isD()?"on":""}">${T("th_l")}</button><button type="button" id="th_d" class="${isD()?"on":""}">${T("th_d")}</button></div></div>
-  <div class="set-row"><div><b>☁️ ${T("set_cl")}</b><div class="m">${fb?esc(fb):T("off")}</div></div><div class="seg"><button type="button" id="cl_cfg">${T("set_cl_b")}</button></div></div>
+  <div class="set-row"><div><b>☁️ ${T("set_cl")}</b><div class="m">${(sbUrl&&sbKey)?("⚡ Supabase : "+esc(sbUrl)):(fb?esc(fb):T("off"))}</div></div><div class="seg"><button type="button" id="cl_cfg">${T("set_cl_b")}</button></div></div>
   <div class="set-row"><div><b>🗑️ ${T("set_rst").replace("{m}",m)}</b><div class="m">${T("set_rst_d")}</div></div><div class="seg"><button type="button" id="rst_btn">${T("set_rst_b")}</button></div></div>
 </div>
 <div class="card">
@@ -2243,5 +2247,5 @@ if(!localStorage.getItem("k3_fix_1210_arma_v1")&&K3_SEED_HIST["2026-12-10"]){
 }}catch(e){}
 render();
 if(isOnlineCfg())pull();
-if("serviceWorker" in navigator){addEventListener("load",()=>{navigator.serviceWorker.getRegistrations().then(regs=>regs.forEach(r=>{try{r.update()}catch(e){}})).catch(()=>{});navigator.serviceWorker.register("sw.js?v=2.4").then(r=>{if(r&&r.update)r.update()}).catch(()=>{})});}
+if("serviceWorker" in navigator){addEventListener("load",()=>{navigator.serviceWorker.getRegistrations().then(regs=>regs.forEach(r=>{try{r.update()}catch(e){}})).catch(()=>{});navigator.serviceWorker.register("sw.js?v=2.5").then(r=>{if(r&&r.update)r.update()}).catch(()=>{})});}
 </script></body></html>
