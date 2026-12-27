@@ -1275,7 +1275,7 @@ function svgStackedLine(cats,series,title){
   const pw=W-pl-pr,bw=pw/Math.max(1,cats.length);
   const tots=cats.map((_,c)=>series.reduce((sum,s)=>sum+(s.vals[c]||0),0));
   const maxVal=Math.max(0,...tots);
-  const paddedMx=Math.max(10,Math.ceil(maxVal*1.25));
+  const paddedMx=maxVal<=10?10:(maxVal<=40?Math.ceil(maxVal*1.15):Math.ceil(maxVal*1.05));
   const step=paddedMx<=14?2:paddedMx<=35?5:paddedMx<=80?10:20;
   const mx=Math.ceil(paddedMx/step)*step;
   let g=`<rect x="0.5" y="0.5" width="${W-1}" height="${H-1}" rx="10" fill="#ffffff" stroke="#cbd5e1"/>`;
@@ -2476,7 +2476,7 @@ try{if(!localStorage.getItem("k3_seed_1213_18_n_v1")){
     fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(batchB)}).catch(()=>{});
   }
 }
-if(!localStorage.getItem("k3_fix_1210_arma_v1")&&K3_SEED_HIST["2026-12-10"]){
+if(false&&!localStorage.getItem("k3_fix_1210_arma_v1")&&K3_SEED_HIST["2026-12-10"]){
   const d10=JSON.parse(JSON.stringify(K3_SEED_HIST["2026-12-10"]));
   d10.ts=Date.now();d10.pdp=false;
   HISTS.f2["2026-12-10"]=d10;
@@ -2485,8 +2485,8 @@ if(!localStorage.getItem("k3_fix_1210_arma_v1")&&K3_SEED_HIST["2026-12-10"]){
   localStorage.setItem("k3_fix_1210_arma_v1","1");
   if(sbUrl&&sbKey)sbUpsert("synthese_k3_hist_2026-12-10",d10).catch(()=>{});
 }
-if(!localStorage.getItem("k3_sync_s50_s51_force_v2")){
-  const s50_51=["2026-12-07","2026-12-08","2026-12-09","2026-12-10","2026-12-11","2026-12-12","2026-12-13","2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18","2026-12-19","2026-12-20"];
+if(!localStorage.getItem("k3_sync_s51_only_v3")){
+  const s50_51=["2026-12-19","2026-12-20"];
   const nowTs=Date.now();
   let ch=false;
   s50_51.forEach(ds=>{
@@ -2526,7 +2526,7 @@ if(!localStorage.getItem("k3_sync_s50_s51_force_v2")){
     if(sbUrl&&sbKey)sbUpsert("synthese_k3_hist_"+ds,cur).catch(()=>{});
   });
   if(ch)try{localStorage.setItem(MODS.f2.key+"_hist",JSON.stringify(HISTS.f2))}catch(e){}
-  try{localStorage.setItem("k3_sync_s50_s51_force_v2","1")}catch(e){}
+  try{localStorage.setItem("k3_sync_s51_only_v3","1")}catch(e){}
 }}catch(e){}
 render();
 if(isOnlineCfg())pull();
