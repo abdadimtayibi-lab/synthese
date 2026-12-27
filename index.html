@@ -1685,6 +1685,8 @@ function k3Dash(a,b,n,op,er){
   const s1Series=techs.map((t,j)=>({name:t,color:getTechCol(t),vals:ueps.map((_,i)=>matD[i][j])}));
   const wkSeries=techs.map((t,j)=>({name:t,color:getTechCol(t),vals:ueps.map((_,i)=>wkMatD[i][j])}));
   const s2Series=ueps.map((u,i)=>({name:u,color:getUepCol(u),vals:dayUepArr.map(arr=>arr[i]||0)}));
+  const s2TechSeries=techs.map((t,j)=>({name:t,color:getTechCol(t),vals:dayTechArr.map(arr=>arr[j]||0)}));
+  const t3nat=(lang==="ar"?"متابعة العيوب حسب اليوم — حسب نوع العيب":"SUIVI PAR JOUR DES DÉFAUTS PDS — "+wk.sem+" — par nature de défaut");
   const s2ComboSeries=[];
   ueps.forEach((u,i)=>techs.forEach((t,j)=>{const vals=dayMatArr.map(m=>(m[i]&&m[i][j])||0);if(vals.some(v=>v>0))s2ComboSeries.push({name:u+" – "+t,color:getTechCol(t),uTag:u.replace(/\s+/g,"").slice(0,5),vals})}));
   s2ComboSeries.sort((x,y)=>y.vals.reduce((a,b)=>a+b,0)-x.vals.reduce((a,b)=>a+b,0));
@@ -1707,6 +1709,7 @@ function k3Dash(a,b,n,op,er){
 <h3>${esc(t1)}</h3><div class="card">${defTable}${svgStackedLine(ueps,s1Series,t1)}</div>
 <h3>${esc(t2)}</h3><div class="card">${topDayHtml}${svgPareto(topDayChart,t2)}</div>
 <h3>${esc(t3)}</h3><div class="card">${dayTable}${svgStackedLine(shownDays,s2Series,t3)}</div>
+<h3>${esc(t3nat)}</h3><div class="card">${svgStackedLine(shownDays,s2TechSeries,t3nat)}</div>
 <h3>${esc(tWk)}</h3><div class="card">${wkDefTable}${svgStackedLine(ueps,wkSeries,tWk)}</div>
 <h3>${esc(t4)}</h3><div class="card">${svgStackedLine(wkCats,s4Series,t4)}</div>
 <h3>${esc(t5)}</h3><div class="card">${topWeekHtml}${svgPareto(topWeek.map(x=>({lbl:x.t,v:x.v,color:getTechCol(x.t)})),t5)}</div>
