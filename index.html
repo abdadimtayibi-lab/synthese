@@ -2485,19 +2485,21 @@ if(false&&!localStorage.getItem("k3_fix_1210_arma_v1")&&K3_SEED_HIST["2026-12-10
   localStorage.setItem("k3_fix_1210_arma_v1","1");
   if(sbUrl&&sbKey)sbUpsert("synthese_k3_hist_2026-12-10",d10).catch(()=>{});
 }
-if(!localStorage.getItem("k3_sync_s51_only_v3")){
-  const s50_51=["2026-12-19","2026-12-20"];
+const _s51SyncPromises=[];
+if(!localStorage.getItem("k3_sync_s51_slices_v4")){
+  const s51Days=["2026-12-19","2026-12-20"];
   const nowTs=Date.now();
   let ch=false;
-  s50_51.forEach(ds=>{
+  s51Days.forEach(ds=>{
     const seedDay=K3_SEED_HIST[ds];
     if(!seedDay)return;
-    const cur=HISTS.f2[ds]&&typeof HISTS.f2[ds]==="object"?JSON.parse(JSON.stringify(HISTS.f2[ds])):{date:ds,shift:"N",pdp:false,sa:{},sr:{},ts:nowTs};
+    const cur=HISTS.f2[ds]&&typeof HISTS.f2[ds]==="object"?JSON.parse(JSON.stringify(HISTS.f2[ds])):{date:ds,shift:"N",pdp:false,sa:{},sr:{},ts:nowTs,_shTs:{}};
     cur.pdp=false;
     cur.ts=nowTs;
+    if(!cur._shTs||typeof cur._shTs!=="object")cur._shTs={};
+    cur._shTs.N=nowTs;
     if(!cur.sa)cur.sa={};
     if(!cur.sr)cur.sr={};
-    // Merge ONLY Team N (col L / bySh.N & col G / bySh.N) from verified K3_SEED_HIST without overwriting Team A or B!
     Object.entries(seedDay.sa||{}).forEach(([r,so])=>{
       if(!so||typeof so!=="object")return;
       if(!cur.sa[r])cur.sa[r]={J:"",K:"",L:"",M:"",N:"",O:"",P:"",Q:"",R:"",bySh:{A:{M:"",N:"",O:"",P:"",Q:"",R:""},B:{M:"",N:"",O:"",P:"",Q:"",R:""},N:{M:"",N:"",O:"",P:"",Q:"",R:""}}};
@@ -2520,15 +2522,26 @@ if(!localStorage.getItem("k3_sync_s51_only_v3")){
     if(STATES.f2&&STATES.f2.date===ds){
       STATES.f2.sa=JSON.parse(JSON.stringify(cur.sa));
       STATES.f2.sr=JSON.parse(JSON.stringify(cur.sr));
+      if(!STATES.f2._shTs)STATES.f2._shTs={};
+      STATES.f2._shTs.N=nowTs;
       STATES.f2.pdp=false;
       try{localStorage.setItem(MODS.f2.key,JSON.stringify(STATES.f2))}catch(e){}
     }
-    if(sbUrl&&sbKey)sbUpsert("synthese_k3_hist_"+ds,cur).catch(()=>{});
+    if(sbUrl&&sbKey){
+      _s51SyncPromises.push(sbUpsert("synthese_k3_hist_"+ds,cur).catch(()=>{}));
+      if(typeof buildShSlice==="function"){
+        const sl=buildShSlice("f2",cur,"N",nowTs);
+        _s51SyncPromises.push(sbUpsert("synthese_k3_hist_"+ds+"_N",sl).catch(()=>{}));
+      }
+    }
   });
   if(ch)try{localStorage.setItem(MODS.f2.key+"_hist",JSON.stringify(HISTS.f2))}catch(e){}
-  try{localStorage.setItem("k3_sync_s51_only_v3","1")}catch(e){}
+  try{localStorage.setItem("k3_sync_s51_slices_v4","1")}catch(e){}
 }}catch(e){}
 render();
-if(isOnlineCfg())pull();
+if(isOnlineCfg()){
+  if(typeof _s51SyncPromises!=="undefined"&&_s51SyncPromises.length){Promise.all(_s51SyncPromises).finally(()=>pull());}
+  else pull();
+}
 if("serviceWorker" in navigator){addEventListener("load",()=>{navigator.serviceWorker.getRegistrations().then(regs=>regs.forEach(r=>{try{r.update()}catch(e){}})).catch(()=>{});navigator.serviceWorker.register("sw.js?v=2.9").then(r=>{if(r&&r.update)r.update()}).catch(()=>{})});}
 </script></body></html>
