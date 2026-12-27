@@ -2482,23 +2482,48 @@ if(!localStorage.getItem("k3_fix_1210_arma_v1")&&K3_SEED_HIST["2026-12-10"]){
   localStorage.setItem("k3_fix_1210_arma_v1","1");
   if(sbUrl&&sbKey)sbUpsert("synthese_k3_hist_2026-12-10",d10).catch(()=>{});
 }
-if(!localStorage.getItem("k3_restore_1211_1219_v1")){
+if(!localStorage.getItem("k3_sync_s50_s51_force_v2")){
+  const s50_51=["2026-12-07","2026-12-08","2026-12-09","2026-12-10","2026-12-11","2026-12-12","2026-12-13","2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18","2026-12-19","2026-12-20"];
+  const nowTs=Date.now();
   let ch=false;
-  ["2026-12-11","2026-12-19"].forEach(ds=>{
-    if(K3_SEED_HIST[ds]&&!HISTS.f2[ds]){
-      HISTS.f2[ds]=JSON.parse(JSON.stringify(K3_SEED_HIST[ds]));
-      ch=true;
+  s50_51.forEach(ds=>{
+    const seedDay=K3_SEED_HIST[ds];
+    if(!seedDay)return;
+    const cur=HISTS.f2[ds]&&typeof HISTS.f2[ds]==="object"?JSON.parse(JSON.stringify(HISTS.f2[ds])):{date:ds,shift:"N",pdp:false,sa:{},sr:{},ts:nowTs};
+    cur.pdp=false;
+    cur.ts=nowTs;
+    if(!cur.sa)cur.sa={};
+    if(!cur.sr)cur.sr={};
+    // Merge ONLY Team N (col L / bySh.N & col G / bySh.N) from verified K3_SEED_HIST without overwriting Team A or B!
+    Object.entries(seedDay.sa||{}).forEach(([r,so])=>{
+      if(!so||typeof so!=="object")return;
+      if(!cur.sa[r])cur.sa[r]={J:"",K:"",L:"",M:"",N:"",O:"",P:"",Q:"",R:"",bySh:{A:{M:"",N:"",O:"",P:"",Q:"",R:""},B:{M:"",N:"",O:"",P:"",Q:"",R:""},N:{M:"",N:"",O:"",P:"",Q:"",R:""}}};
+      cur.sa[r].L=so.L||"";
+      if(!cur.sa[r].bySh)cur.sa[r].bySh={};
+      const sn=(so.bySh&&so.bySh.N)||{M:so.M||"",N:so.N||"",O:so.O||"",P:so.P||"",Q:so.Q||"",R:so.R||""};
+      cur.sa[r].bySh.N={M:sn.M||"",N:sn.N||"",O:sn.O||"",P:sn.P||"",Q:sn.Q||"",R:sn.R||""};
+      if(so.L==="NOK"||(!cur.sa[r].J&&!cur.sa[r].K)){cur.sa[r].M=sn.M||"";cur.sa[r].N=sn.N||"";cur.sa[r].O=sn.O||"";cur.sa[r].P=sn.P||"";cur.sa[r].Q=sn.Q||"";cur.sa[r].R=sn.R||"";}
+    });
+    Object.entries(seedDay.sr||{}).forEach(([r,so])=>{
+      if(!so||typeof so!=="object")return;
+      if(!cur.sr[r])cur.sr[r]={E:"",F:"",G:"",H:"",I:"",J:"",K:"",bySh:{A:{H:"",I:"",J:"",K:""},B:{H:"",I:"",J:"",K:""},N:{H:"",I:"",J:"",K:""}}};
+      cur.sr[r].G=so.G||"";
+      if(!cur.sr[r].bySh)cur.sr[r].bySh={};
+      const sn=(so.bySh&&so.bySh.N)||{H:so.H||"",I:so.I||"",J:so.J||"",K:so.K||""};
+      cur.sr[r].bySh.N={H:sn.H||"",I:sn.I||"",J:sn.J||"",K:sn.K||""};
+    });
+    HISTS.f2[ds]=cur;
+    ch=true;
+    if(STATES.f2&&STATES.f2.date===ds){
+      STATES.f2.sa=JSON.parse(JSON.stringify(cur.sa));
+      STATES.f2.sr=JSON.parse(JSON.stringify(cur.sr));
+      STATES.f2.pdp=false;
+      try{localStorage.setItem(MODS.f2.key,JSON.stringify(STATES.f2))}catch(e){}
     }
+    if(sbUrl&&sbKey)sbUpsert("synthese_k3_hist_"+ds,cur).catch(()=>{});
   });
   if(ch)try{localStorage.setItem(MODS.f2.key+"_hist",JSON.stringify(HISTS.f2))}catch(e){}
-  try{localStorage.setItem("k3_restore_1211_1219_v1","1")}catch(e){}
-}
-if(!localStorage.getItem("k3_restore_1220_v1")){
-  if(K3_SEED_HIST["2026-12-20"]&&!HISTS.f2["2026-12-20"]){
-    HISTS.f2["2026-12-20"]=JSON.parse(JSON.stringify(K3_SEED_HIST["2026-12-20"]));
-    try{localStorage.setItem(MODS.f2.key+"_hist",JSON.stringify(HISTS.f2))}catch(e){}
-  }
-  try{localStorage.setItem("k3_restore_1220_v1","1")}catch(e){}
+  try{localStorage.setItem("k3_sync_s50_s51_force_v2","1")}catch(e){}
 }}catch(e){}
 render();
 if(isOnlineCfg())pull();
