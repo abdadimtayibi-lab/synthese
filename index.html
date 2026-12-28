@@ -1726,6 +1726,226 @@ async function dlChart(btn,forcedWrap){
     if(!forcedWrap)toast(lang==="ar"?`تم تحميل الصورة بدقة ${width}×${height}`:`PNG téléchargé (${width}×${height})`);
   }catch(e){toast("Erreur PNG : "+e.message)}
 }
+async function exportWeeklyByTeamPdf(targetMod){
+  const mKey=MODS[targetMod]?targetMod:mod;
+  const mData=MODS[mKey].data;
+  const mState=STATES[mKey];
+  const mHist=(HISTS&&HISTS[mKey])||{};
+  const mTag=mKey==="f2"?"F2":"P21";
+  const refDate=(mState&&mState.date)||S.date;
+  if(!mData||!mState){toast(lang==="ar"?"البيانات غير متوفرة":"Données indisponibles");return}
+  window._exportBusy=true;
+  let host=null;
+  try{
+    toast(lang==="ar"?`جاري تجهيز PDF الأسبوعي لجميع فرق ${mTag}...`:`Préparation du PDF Hebdo par équipe (${mTag})...`);
+    const wk=isoWeekInfo(refDate);
+    const validDates=(wk.dates||[]).filter(Boolean);
+    const wkNum=String(wk.sem||"").replace(/^S0?/i,"")||"";
+    const fmtD=d=>{const p=String(d||"").split("-");return p.length===3?p[2]+"/"+p[1]:d};
+    const rng=validDates.length?fmtD(validDates[0])+" → "+fmtD(validDates[validDates.length-1]):"";
+    const ueps=mData.uep||[],techs=mData.tech||[];
+    const weekDays=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
+    const wkCats=["S50","S51","S52","S01","S02","S03","S04","S05","S06","S07","S08","S09"];
+    const teams=shLbls();
+    const norm=v=>String(v||"").trim().toLowerCase().replace(/\s+/g," ");
+    const defForSh=(r,saObj,sh)=>{
+      const o=(saObj||{})[r.r];if(!o)return 0;
+      const col=SC[sh]||"K";
+      if(o[col]!=="NOK")return 0;
+      const f=(o.bySh&&o.bySh[sh])||(o.bySh?{}:o);
+      const v=Number(f.M);
+      return v>0?v:1;
+    };
+    const hasSh=(saObj,sh)=>Boolean(saObj&&Object.values(saObj).some(o=>o&&(o[SC[sh]||"K"]==="OK"||o[SC[sh]||"K"]==="NOK")));
+    const getDayObj=dStr=>{
+      if(!dStr)return{sa:null,pdp:false};
+      if(dStr===mState.date)return{sa:mState.sa||{},pdp:Boolean(mState.pdp)};
+      const ho=mHist[dStr];
+      return{sa:(ho&&ho.sa)||null,pdp:Boolean(ho&&ho.pdp)};
+    };
+    const stBadge=st=>{
+      const s=String(st||"À faire");
+      const bg=s==="Clôturé"?"#dcfce7":s==="En cours"?"#fef3c7":"#fee2e2";
+      const fg=s==="Clôturé"?"#166534":s==="En cours"?"#92400e":"#991b1b";
+      return `<span class="badge" style="background:${bg};color:${fg}">${esc(s)}</span>`;
+    };
+    const repBadge=c=>c>1?`<span class="rep-b">${c}×</span>`:`<span class="rep-1">1×</span>`;
+    host=document.createElement("div");
+    host.style.cssText="position:fixed;left:-99999px;top:0;width:900px;visibility:hidden;pointer-events:none;z-index:-1";
+    document.body.appendChild(host);
+    const sectionsHtml=[];
+    for(let ti=0;ti<teams.length;ti++){
+      const sh=teams[ti];
+      const eq=shDisp(sh);
+      // 1. Weekly day-by-day data for this team only
+      const dayUepArr=[],dayTechArr=[],dayMatArr=[],shownDays=[];
+      weekDays.forEach((d,idx)=>{
+        const dStr=wk.dates[idx]||"";
+        const {sa,pdp}=getDayObj(dStr);
+        if(pdp)return;
+        const worked=Boolean(sa&&hasSh(sa,sh));
+        if((idx===5||idx===6)&&!worked&&dStr!==mState.date)return;
+        let mArr,arr,tArr;
+        if(worked){
+          mArr=ueps.map(u=>techs.map(t=>mData.sa.filter(r=>r.u===u&&r.t===t).reduce((s,r)=>s+defForSh(r,sa,sh),0)));
+          arr=mArr.map(rw=>rw.reduce((x,y)=>x+y,0));
+          tArr=techs.map((_,j)=>mArr.reduce((sum,rw)=>sum+rw[j],0));
+        }else{
+          mArr=ueps.map(()=>techs.map(()=>0));
+          arr=ueps.map(()=>0);
+          tArr=techs.map(()=>0);
+        }
+        shownDays.push(d);dayUepArr.push(arr);dayTechArr.push(tArr);dayMatArr.push(mArr);
+      });
+      const wkMatD=ueps.map((_,i)=>techs.map((__,j)=>dayMatArr.reduce((s,m)=>s+((m[i]&&m[i][j])||0),0)));
+      const wkSeries=techs.map((t,j)=>({name:t,color:getTechCol(t),vals:ueps.map((_,i)=>wkMatD[i][j])}));
+      const s2Series=ueps.map((u,i)=>({name:u,color:getUepCol(u),vals:dayUepArr.map(arr=>arr[i]||0)}));
+      const s2TechSeries=techs.map((t,j)=>({name:t,color:getTechCol(t),vals:dayTechArr.map(arr=>arr[j]||0)}));
+      const weekTechTot=techs.map((t,j)=>dayTechArr.reduce((s,arr)=>s+(arr[j]||0),0));
+      const topWeek=techs.map((t,j)=>({t,v:weekTechTot[j]})).sort((x,y)=>y.v-x.v);
+      const wkTotals={};wkCats.forEach(w=>{wkTotals[w]=ueps.map(()=>0)});
+      const seenWkDates=new Set();
+      const addDayToWk=(dStr,saObj,isPdpDay)=>{
+        if(!dStr||isPdpDay||seenWkDates.has(dStr)||!hasSh(saObj,sh))return;
+        seenWkDates.add(dStr);
+        const w=isoWeekInfo(dStr).sem;
+        if(!wkTotals[w])return;
+        ueps.forEach((u,i)=>{wkTotals[w][i]+=mData.sa.filter(r=>r.u===u).reduce((s,r)=>s+defForSh(r,saObj,sh),0)});
+      };
+      addDayToWk(mState.date,mState.sa,Boolean(mState.pdp));
+      Object.keys(mHist).forEach(dStr=>{const ho=mHist[dStr];if(ho&&ho.sa)addDayToWk(dStr,ho.sa,Boolean(ho.pdp))});
+      const s4Series=ueps.map((u,i)=>({name:u,color:getUepCol(u),vals:wkCats.map(w=>wkTotals[w][i]||0)}));
+      const t3=`SUIVI PAR JOUR DES DÉFAUTS PDS — ${wk.sem} — par unité (EQ: ${eq})`;
+      const t3nat=`SUIVI PAR JOUR DES DÉFAUTS PDS — ${wk.sem} — par nature de défaut (EQ: ${eq})`;
+      const tWk=`Suivi hebdomadaire des défauts PDS la Semaine ${wkNum} ÉQUIPE ${eq}`;
+      const t4=`SUIVI PAR SEMAINE DES DÉFAUTS PDS — par unité (EQ: ${eq})`;
+      const t5=`DIAGRAMME DE PARETO — TOP DÉFAUTS DE LA SEMAINE — ${wk.sem} (EQ: ${eq})`;
+      // 2. Render only the 5 weekly charts to PNG
+      host.innerHTML=[
+        svgStackedLine(shownDays,s2Series,t3),
+        svgStackedLine(shownDays,s2TechSeries,t3nat),
+        svgStackedLine(ueps,wkSeries,tWk),
+        svgStackedLine(wkCats,s4Series,t4),
+        svgPareto(topWeek.map(x=>({lbl:x.t,v:x.v,color:getTechCol(x.t)})),t5)
+      ].join("");
+      const wraps=[...host.querySelectorAll(".ch-w[data-chart-title]")];
+      const imgs=[];
+      for(const w of wraps){
+        const res=await renderChartToPng(w,true);
+        imgs.push({title:res.title||"",dataUrl:res.dataUrl});
+      }
+      // 3. Weekly Plan d'action — SAISIE ONLY for this team
+      const saMap={};
+      let wkDefTot=0;
+      validDates.forEach(dStr=>{
+        const {sa,pdp}=getDayObj(dStr);
+        if(pdp||!sa)return;
+        mData.sa.forEach(it=>{
+          const o=sa[it.r];if(!o)return;
+          if(o[SC[sh]]==="NOK"){
+            const f=(o.bySh&&o.bySh[sh])||(o.bySh?{}:o);
+            const nRaw=parseFloat(String(f.M??"").replace(",","."));
+            wkDefTot+=(isNaN(nRaw)||nRaw<=0)?1:nRaw;
+            const act=(f.O||"").trim();
+            if(act){
+              const k=norm(it.u)+"|"+norm(it.g)+"|"+norm(act);
+              if(!saMap[k])saMap[k]={u:it.u,ctrl:it.g,act,pil:f.P||"",del:f.Q||"",st:f.R||"À faire",count:0,days:new Set()};
+              const e=saMap[k];e.count++;if(dStr)e.days.add(fmtD(dStr));
+              if(f.P)e.pil=f.P;if(f.Q)e.del=f.Q;if(f.R)e.st=f.R;
+            }
+          }
+        });
+      });
+      const wSa=Object.values(saMap).map(e=>({...e,daysTxt:[...e.days].join(", ")})).sort((a,b)=>b.count-a.count||a.u.localeCompare(b.u));
+      const nRep=wSa.filter(x=>x.count>1).length;
+      const nClot=wSa.filter(x=>x.st==="Clôturé").length;
+      const nOpen=wSa.length-nClot;
+      const rowsHtml=wSa.map((r,idx)=>`<tr>
+        <td class="num">${idx+1}</td>
+        <td><b>${esc(r.u)}</b></td>
+        <td class="ctr">${esc(eq)}</td>
+        <td class="ctr">${repBadge(r.count)}</td>
+        <td><div class="ctrl-t">${esc(r.ctrl)}</div><div class="days-t">${esc(r.daysTxt)}</div></td>
+        <td class="act-t">${esc(r.act)}</td>
+        <td>${esc(r.pil||"—")}</td>
+        <td class="ctr">${esc(r.del||"—")}</td>
+        <td class="ctr">${stBadge(r.st)}</td>
+      </tr>`).join("");
+      const tblSa=wSa.length?`<table><thead><tr><th class="num">#</th><th>UEP</th><th class="ctr">Éq.</th><th class="ctr">Rép.</th><th>Point de contrôle &amp; jours</th><th>Action corrective</th><th>Pilote</th><th class="ctr">Délai</th><th class="ctr">Statut</th></tr></thead><tbody>${rowsHtml}</tbody></table>`:`<p class="empty">Aucune action hebdomadaire Saisie pour Équipe ${esc(eq)} (${esc(wk.sem)}).</p>`;
+      const chartsHtml=imgs.map((im,i)=>`<div class="ch-card"><div class="ch-t">${i+1}. ${esc(im.title)}</div><img src="${im.dataUrl}" alt="${esc(im.title)}"></div>`).join("");
+      sectionsHtml.push(`<section class="team-sec${ti>0?" pb":""}">
+        <div class="hdr"><div><h1>SYNTHÈSE HEBDOMADAIRE FERRAGE — ${mTag} (${esc(wk.sem)}) · ÉQUIPE ${esc(eq)}</h1><p>Graphiques hebdomadaires &amp; Plan d'action Saisie uniquement</p></div><div class="hdr-r"><b>Équipe :</b> ${esc(eq)}<br><b>Semaine :</b> ${esc(wk.sem)} (${esc(rng)})</div></div>
+        <div class="kpis">
+          <div class="kpi"><span>Défauts Semaine</span><b>${wkDefTot}</b></div>
+          <div class="kpi"><span>Actions Saisie</span><b>${wSa.length}</b></div>
+          <div class="kpi ko"><span>Répétées (&gt;1×)</span><b>${nRep}</b></div>
+          <div class="kpi ok"><span>Clôturées</span><b>${nClot}</b></div>
+          <div class="kpi warn"><span>En cours / À faire</span><b>${nOpen}</b></div>
+        </div>
+        <h2>Graphiques hebdomadaires — Équipe ${esc(eq)} (${esc(wk.sem)})</h2>
+        ${chartsHtml}
+        <div class="pb"></div>
+        <h2>Plan d'action hebdomadaire — Saisie uniquement · Équipe ${esc(eq)} (${esc(wk.sem)} · ${esc(rng)})</h2>
+        ${tblSa}
+      </section>`);
+    }
+    const title=`Rapport_Hebdo_Equipes_${mTag}_${wk.sem}`;
+    const docHtml=`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${title}</title><style>
+      @page{size:A4 landscape;margin:9mm}
+      *{box-sizing:border-box}
+      body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;margin:0;padding:12px;color:#0f172a;background:#f8fafc}
+      .team-sec{margin-bottom:24px}
+      .pb{page-break-before:always}
+      .hdr{background:linear-gradient(135deg,#0b1933,#1e3a8a);color:#fff;padding:14px 20px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+      .hdr h1{margin:0;font-size:17px;letter-spacing:.3px}.hdr p{margin:3px 0 0;font-size:11.5px;opacity:.88}
+      .hdr-r{text-align:right;font-size:11.5px;line-height:1.5}
+      .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
+      .kpi{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;text-align:center}
+      .kpi span{display:block;font-size:9.5px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+      .kpi b{display:block;font-size:17px;margin-top:2px;color:#0f1d38}
+      .kpi.ok b{color:#15803d}.kpi.warn b{color:#b45309}.kpi.ko b{color:#b91c1c}
+      h2{font-size:13px;color:#0f1d38;margin:12px 0 7px;padding:5px 10px;background:#e2e8f0;border-left:4px solid #1e3a8a;border-radius:4px;page-break-after:avoid}
+      .ch-card{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;margin-bottom:10px;page-break-inside:avoid}
+      .ch-t{font-size:11px;font-weight:800;color:#1e293b;margin-bottom:5px}
+      .ch-card img{width:100%;height:auto;max-height:142mm;object-fit:contain;display:block;border-radius:6px}
+      table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #cbd5e1;font-size:10.5px;margin-bottom:12px;table-layout:fixed}
+      thead{display:table-header-group}
+      tr{page-break-inside:avoid}
+      th{background:#0f1d38;color:#fff;text-align:left;padding:6px 7px;font-size:9.5px;text-transform:uppercase;letter-spacing:.25px}
+      td{padding:6px 7px;border-top:1px solid #e2e8f0;vertical-align:top;word-wrap:break-word}
+      tbody tr:nth-child(even){background:#f8fafc}
+      .num{width:28px;text-align:center;color:#64748b;font-weight:700}
+      th:nth-child(2){width:62px}th:nth-child(3){width:52px}th:nth-child(4){width:44px}
+      th:nth-child(5){width:24%}th:nth-child(6){width:28%}th:nth-child(7){width:100px}th:nth-child(8){width:72px}th:nth-child(9){width:74px}
+      .ctr{text-align:center}
+      .ctrl-t{color:#1e293b;line-height:1.3}.days-t{font-size:9px;color:#64748b;margin-top:2px}
+      .act-t{color:#0f172a;font-weight:500;line-height:1.35}
+      .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:9.5px;font-weight:800;white-space:nowrap}
+      .rep-b{display:inline-block;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;padding:1px 6px;border-radius:999px;font-size:9.5px;font-weight:800}
+      .rep-1{color:#64748b;font-size:10px;font-weight:700}
+      .empty{font-size:11px;color:#64748b;background:#fff;border:1px dashed #cbd5e1;padding:10px 12px;border-radius:8px}
+      .p-btn{position:fixed;bottom:14px;right:14px;background:#1e3a8a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:800;cursor:pointer;box-shadow:0 6px 20px rgba(30,58,138,.4)}
+      @media print{body{background:#fff;padding:0}.p-btn{display:none}.hdr,.kpi,h2,th,.ch-card,.badge,.rep-b{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+    </style></head><body>
+      ${sectionsHtml.join("")}
+      <button class="p-btn" onclick="window.print()">🖨️ Enregistrer en PDF</button>
+      <script>window.addEventListener("load",()=>setTimeout(()=>{try{window.print()}catch(e){}},350));<\/script>
+    </body></html>`;
+    const win=window.open("","_blank");
+    if(win){win.document.open();win.document.write(docHtml);win.document.close();}
+    else{
+      const blob=new Blob([docHtml],{type:"text/html;charset=utf-8"});
+      const aEl=document.createElement("a");aEl.href=URL.createObjectURL(blob);
+      aEl.download=`${title}.html`;aEl.click();
+      setTimeout(()=>URL.revokeObjectURL(aEl.href),2000);
+      toast(lang==="ar"?`تم تحميل تقرير ${mTag} الأسبوعي — افتحه واضغط طباعة لحفظه كـ PDF`:`Rapport hebdo ${mTag} téléchargé — Imprimer → PDF`);
+    }
+  }catch(e){toast("Erreur PDF : "+e.message)}
+  finally{
+    if(host&&host.parentNode)host.parentNode.removeChild(host);
+    window._exportBusy=false;
+  }
+}
 async function exportTousPdf(){
   window._exportBusy=true;
   try{
@@ -2433,6 +2653,12 @@ const xi=()=>{const m=mod==="f2"?"F2":"P21",isAr=lang==="ar";return`
   <button class="bp" id="ex">${T("ex_btn").replace("{m}",m)}</button>
   ${mod==="f2"?`<button class="bsm" id="ex_all" style="width:100%;margin-top:8px;padding:10px">📥 ${isAr?"تصدير التقرير الشامل للفرق (A + B + N)":"Export complet 3 équipes Excel (A + B + N)"}</button>`:""}
 </div>
+<div class="card"><b>📄 ${isAr?"تقرير PDF الأسبوعي حسب الفرق (Saisie فقط)":"PDF Hebdo par équipe (Saisie uniquement)"}</b><div class="m">${isAr?"يحمل المبيانات الأسبوعية وPlan d'action الأسبوعية الخاصة بـ Saisie فقط لكل فريق على حدة (A / B / N).":"Génère un PDF avec uniquement les graphiques hebdomadaires et le Plan d'action Saisie séparément pour chaque équipe (A, B, N)."}</div>
+  <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+    <button type="button" class="bp" id="ex_pdf_f2" style="background:#b91c1c">📄 ${isAr?"تحميل PDF الأسبوعي — F2 (جميع الفرق)":"PDF Hebdo par équipe — F2 (A / B / N)"}</button>
+    <button type="button" class="bp" id="ex_pdf_p21" style="background:#1e3a8a">📄 ${isAr?"تحميل PDF الأسبوعي — P21 (جميع الفرق)":"PDF Hebdo par équipe — P21 (A / B / N)"}</button>
+  </div>
+</div>
 <div class="card"><b>📂 ${isAr?"ربط واستيراد ملف Excel (.xlsx) مباشرة":"Importer directement un fichier Excel (.xlsx)"}</b><div class="m">${isAr?"اختر أي ملف Excel لنقل مدخلاته وتحديث المبيانات والسحابة تلقائياً.":"Sélectionnez un fichier .xlsx pour importer ses saisies et mettre à jour le Cloud."}</div>
   <input type="file" id="imp_file" accept=".xlsx" style="display:none">
   <button type="button" class="bp" id="imp_btn" style="background:#0f766e">📂 ${isAr?"استيراد ملف Excel (.xlsx) إلى التطبيق":"Importer un fichier Excel (.xlsx)"}</button>
@@ -2497,6 +2723,8 @@ function render(){paintArch();if(typeof renderWeekBar==="function")renderWeekBar
   if(view==="x"){
     $("ex").onclick=exportXlsx;
     if($("ex_all"))$("ex_all").onclick=exportAllTeamsXlsx;
+    if($("ex_pdf_f2"))$("ex_pdf_f2").onclick=()=>exportWeeklyByTeamPdf("f2");
+    if($("ex_pdf_p21"))$("ex_pdf_p21").onclick=()=>exportWeeklyByTeamPdf("p21");
     $("imp_btn").onclick=()=>$("imp_file").click();
     $("imp_file").onchange=(e)=>{if(e.target.files&&e.target.files[0])importXlsx(e.target.files[0])};
     $("sync_now_btn").onclick=syncNow;
