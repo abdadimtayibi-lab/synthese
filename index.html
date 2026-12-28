@@ -1665,7 +1665,7 @@ function renderChartToPng(wrap,needDataUrl){
         const gr=ctx.createLinearGradient(0,0,cw,hdr);
         gr.addColorStop(0,"#081229");gr.addColorStop(0.55,"#142d66");gr.addColorStop(1,"#0c4a6e");
         ctx.fillStyle=gr;ctx.fillRect(0,0,cw,hdr);
-        const meta=`${mod==="f2"?"F2":"P21"} • ${S.date} • EQ: ${S.shift==="Tous"?"A/B/N":shDisp(S.shift)}`;
+        const meta=wrap.getAttribute("data-chart-meta")||`${mod==="f2"?"F2":"P21"} • ${S.date} • EQ: ${S.shift==="Tous"?"A/B/N":shDisp(S.shift)}`;
         const metaFs=Math.round(10.5*sc);
         ctx.font=`700 ${metaFs}px 'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif`;
         ctx.fillStyle="rgba(226,232,240,0.92)";
@@ -1831,6 +1831,7 @@ async function exportWeeklyByTeamPdf(targetMod){
       const wraps=[...host.querySelectorAll(".ch-w[data-chart-title]")];
       const imgs=[];
       for(const w of wraps){
+        w.setAttribute("data-chart-meta",`${mTag} • ${refDate} • EQ: ${eq}`);
         const res=await renderChartToPng(w,true);
         imgs.push({title:res.title||"",dataUrl:res.dataUrl});
       }
@@ -1872,60 +1873,83 @@ async function exportWeeklyByTeamPdf(targetMod){
         <td class="ctr">${stBadge(r.st)}</td>
       </tr>`).join("");
       const tblSa=wSa.length?`<table><thead><tr><th class="num">#</th><th>UEP</th><th class="ctr">Éq.</th><th class="ctr">Rép.</th><th>Point de contrôle &amp; jours</th><th>Action corrective</th><th>Pilote</th><th class="ctr">Délai</th><th class="ctr">Statut</th></tr></thead><tbody>${rowsHtml}</tbody></table>`:`<p class="empty">Aucune action hebdomadaire Saisie pour Équipe ${esc(eq)} (${esc(wk.sem)}).</p>`;
-      const chartsHtml=imgs.map((im,i)=>`<div class="ch-card"><div class="ch-t">${i+1}. ${esc(im.title)}</div><img src="${im.dataUrl}" alt="${esc(im.title)}"></div>`).join("");
+      const mkCh=im=>`<div class="ch-card"><img src="${im.dataUrl}" alt="${esc(im.title)}"></div>`;
+      const p1Charts=imgs.slice(0,2).map(mkCh).join("");
+      const p2Charts=imgs.slice(2).map(mkCh).join("");
       sectionsHtml.push(`<section class="team-sec${ti>0?" pb":""}">
-        <div class="hdr"><div><h1>SYNTHÈSE HEBDOMADAIRE FERRAGE — ${mTag} (${esc(wk.sem)}) · ÉQUIPE ${esc(eq)}</h1><p>Graphiques hebdomadaires &amp; Plan d'action Saisie uniquement</p></div><div class="hdr-r"><b>Équipe :</b> ${esc(eq)}<br><b>Semaine :</b> ${esc(wk.sem)} (${esc(rng)})</div></div>
-        <div class="kpis">
-          <div class="kpi"><span>Défauts Semaine</span><b>${wkDefTot}</b></div>
-          <div class="kpi"><span>Actions Saisie</span><b>${wSa.length}</b></div>
-          <div class="kpi ko"><span>Répétées (&gt;1×)</span><b>${nRep}</b></div>
-          <div class="kpi ok"><span>Clôturées</span><b>${nClot}</b></div>
-          <div class="kpi warn"><span>En cours / À faire</span><b>${nOpen}</b></div>
+        <div class="sheet">
+          <div class="hdr"><div><h1>SYNTHÈSE HEBDOMADAIRE FERRAGE — ${mTag} (${esc(wk.sem)}) · ÉQUIPE ${esc(eq)}</h1><p>Graphiques hebdomadaires &amp; Plan d'action Saisie uniquement</p></div><div class="hdr-r"><b>Équipe :</b> ${esc(eq)}<br><b>Semaine :</b> ${esc(wk.sem)} (${esc(rng)})</div></div>
+          <div class="kpis">
+            <div class="kpi"><span>Défauts Semaine</span><b>${wkDefTot}</b></div>
+            <div class="kpi"><span>Actions Saisie</span><b>${wSa.length}</b></div>
+            <div class="kpi ko"><span>Répétées (&gt;1×)</span><b>${nRep}</b></div>
+            <div class="kpi ok"><span>Clôturées</span><b>${nClot}</b></div>
+            <div class="kpi warn"><span>En cours / À faire</span><b>${nOpen}</b></div>
+          </div>
+          <h2>Graphiques hebdomadaires (1/2) — Équipe ${esc(eq)} (${esc(wk.sem)})</h2>
+          <div class="ch-stack">${p1Charts}</div>
         </div>
-        <h2>Graphiques hebdomadaires — Équipe ${esc(eq)} (${esc(wk.sem)})</h2>
-        ${chartsHtml}
-        <div class="pb"></div>
-        <h2>Plan d'action hebdomadaire — Saisie uniquement · Équipe ${esc(eq)} (${esc(wk.sem)} · ${esc(rng)})</h2>
-        ${tblSa}
+        <div class="sheet pb">
+          <div class="mini-hdr"><b>${mTag} · ${esc(wk.sem)} · ÉQUIPE ${esc(eq)}</b><span>Graphiques hebdomadaires (2/2)</span></div>
+          <div class="ch-stack ch-stack-3">${p2Charts}</div>
+        </div>
+        <div class="sheet pb">
+          <div class="mini-hdr"><b>${mTag} · ${esc(wk.sem)} · ÉQUIPE ${esc(eq)}</b><span>${esc(rng)}</span></div>
+          <h2>Plan d'action hebdomadaire — Saisie uniquement · Équipe ${esc(eq)} (${esc(wk.sem)})</h2>
+          ${tblSa}
+        </div>
       </section>`);
     }
     const title=`Rapport_Hebdo_Equipes_${mTag}_${wk.sem}`;
     const docHtml=`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${title}</title><style>
-      @page{size:A4 landscape;margin:9mm}
+      @page{size:A4 portrait;margin:7mm}
       *{box-sizing:border-box}
-      body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;margin:0;padding:12px;color:#0f172a;background:#f8fafc}
-      .team-sec{margin-bottom:24px}
-      .pb{page-break-before:always}
-      .hdr{background:linear-gradient(135deg,#0b1933,#1e3a8a);color:#fff;padding:14px 20px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-      .hdr h1{margin:0;font-size:17px;letter-spacing:.3px}.hdr p{margin:3px 0 0;font-size:11.5px;opacity:.88}
-      .hdr-r{text-align:right;font-size:11.5px;line-height:1.5}
-      .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
-      .kpi{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;text-align:center}
-      .kpi span{display:block;font-size:9.5px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
-      .kpi b{display:block;font-size:17px;margin-top:2px;color:#0f1d38}
+      body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;margin:0;padding:8px;color:#0f172a;background:#f8fafc}
+      .team-sec{margin-bottom:0}
+      .sheet{width:100%}
+      .pb{page-break-before:always;break-before:page}
+      .hdr{background:linear-gradient(135deg,#0b1933,#1e3a8a);color:#fff;padding:10px 14px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+      .hdr h1{margin:0;font-size:13.5px;letter-spacing:.2px}.hdr p{margin:2px 0 0;font-size:9.5px;opacity:.9}
+      .hdr-r{text-align:right;font-size:9.5px;line-height:1.4;white-space:nowrap}
+      .mini-hdr{background:#0f1d38;color:#fff;padding:6px 12px;border-radius:7px;display:flex;justify-content:space-between;align-items:center;font-size:10px;margin-bottom:6px}
+      .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:7px}
+      .kpi{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:5px 6px;text-align:center}
+      .kpi span{display:block;font-size:7.8px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.2px}
+      .kpi b{display:block;font-size:14px;margin-top:1px;color:#0f1d38}
       .kpi.ok b{color:#15803d}.kpi.warn b{color:#b45309}.kpi.ko b{color:#b91c1c}
-      h2{font-size:13px;color:#0f1d38;margin:12px 0 7px;padding:5px 10px;background:#e2e8f0;border-left:4px solid #1e3a8a;border-radius:4px;page-break-after:avoid}
-      .ch-card{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;margin-bottom:10px;page-break-inside:avoid}
-      .ch-t{font-size:11px;font-weight:800;color:#1e293b;margin-bottom:5px}
-      .ch-card img{width:100%;height:auto;max-height:142mm;object-fit:contain;display:block;border-radius:6px}
-      table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #cbd5e1;font-size:10.5px;margin-bottom:12px;table-layout:fixed}
+      h2{font-size:10.5px;color:#0f1d38;margin:0 0 6px;padding:4px 8px;background:#e2e8f0;border-left:4px solid #1e3a8a;border-radius:4px;page-break-after:avoid;break-after:avoid}
+      .ch-stack{display:flex;flex-direction:column;gap:7px}
+      .ch-card{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:4px;page-break-inside:avoid;break-inside:avoid}
+      .ch-card img{width:100%;height:auto;max-height:110mm;object-fit:contain;display:block;border-radius:5px}
+      .ch-stack-3 .ch-card img{max-height:84mm}
+      table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #cbd5e1;font-size:8.2px;line-height:1.25;margin-bottom:4px;table-layout:fixed}
       thead{display:table-header-group}
-      tr{page-break-inside:avoid}
-      th{background:#0f1d38;color:#fff;text-align:left;padding:6px 7px;font-size:9.5px;text-transform:uppercase;letter-spacing:.25px}
-      td{padding:6px 7px;border-top:1px solid #e2e8f0;vertical-align:top;word-wrap:break-word}
+      tr{page-break-inside:avoid;break-inside:avoid}
+      th{background:#0f1d38;color:#fff;text-align:left;padding:4px 4px;font-size:7.5px;text-transform:uppercase;letter-spacing:.2px}
+      td{padding:3.5px 4px;border-top:1px solid #e2e8f0;vertical-align:top;word-wrap:break-word;overflow-wrap:break-word}
       tbody tr:nth-child(even){background:#f8fafc}
-      .num{width:28px;text-align:center;color:#64748b;font-weight:700}
-      th:nth-child(2){width:62px}th:nth-child(3){width:52px}th:nth-child(4){width:44px}
-      th:nth-child(5){width:24%}th:nth-child(6){width:28%}th:nth-child(7){width:100px}th:nth-child(8){width:72px}th:nth-child(9){width:74px}
+      .num{width:22px;text-align:center;color:#64748b;font-weight:700}
+      th:nth-child(2){width:44px}th:nth-child(3){width:28px}th:nth-child(4){width:30px}
+      th:nth-child(5){width:26%}th:nth-child(6){width:30%}th:nth-child(7){width:76px}th:nth-child(8){width:54px}th:nth-child(9){width:52px}
       .ctr{text-align:center}
-      .ctrl-t{color:#1e293b;line-height:1.3}.days-t{font-size:9px;color:#64748b;margin-top:2px}
-      .act-t{color:#0f172a;font-weight:500;line-height:1.35}
-      .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:9.5px;font-weight:800;white-space:nowrap}
-      .rep-b{display:inline-block;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;padding:1px 6px;border-radius:999px;font-size:9.5px;font-weight:800}
-      .rep-1{color:#64748b;font-size:10px;font-weight:700}
-      .empty{font-size:11px;color:#64748b;background:#fff;border:1px dashed #cbd5e1;padding:10px 12px;border-radius:8px}
+      .ctrl-t{color:#1e293b;line-height:1.22}.days-t{font-size:7px;color:#64748b;margin-top:1px}
+      .act-t{color:#0f172a;font-weight:500;line-height:1.25}
+      .badge{display:inline-block;padding:1.5px 5px;border-radius:999px;font-size:7.2px;font-weight:800;white-space:nowrap}
+      .rep-b{display:inline-block;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;padding:0.5px 4px;border-radius:999px;font-size:7.2px;font-weight:800}
+      .rep-1{color:#64748b;font-size:7.5px;font-weight:700}
+      .empty{font-size:10px;color:#64748b;background:#fff;border:1px dashed #cbd5e1;padding:10px 12px;border-radius:8px}
       .p-btn{position:fixed;bottom:14px;right:14px;background:#1e3a8a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:800;cursor:pointer;box-shadow:0 6px 20px rgba(30,58,138,.4)}
-      @media print{body{background:#fff;padding:0}.p-btn{display:none}.hdr,.kpi,h2,th,.ch-card,.badge,.rep-b{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+      @media print{
+        body{background:#fff;padding:0;margin:0}
+        .p-btn{display:none}
+        .hdr,.mini-hdr,.kpi,h2,th,.ch-card,.badge,.rep-b{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      }
+      @media print and (orientation:landscape){
+        .ch-card img{max-height:74mm}
+        .ch-stack-3{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+        .ch-stack-3 .ch-card:last-child{grid-column:1 / -1}
+        .ch-stack-3 .ch-card img{max-height:80mm}
+      }
     </style></head><body>
       ${sectionsHtml.join("")}
       <button class="p-btn" onclick="window.print()">🖨️ Enregistrer en PDF</button>
