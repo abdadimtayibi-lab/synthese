@@ -595,6 +595,23 @@ nav button.on::before{
 #hdr_ctrl_sel{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;margin:0;padding:0;appearance:none;-webkit-appearance:none}
 #hdr_ctrl_sel:disabled{cursor:not-allowed}
 
+
+.wk-nav{display:flex;align-items:center;gap:5px;margin-top:8px;direction:ltr}
+.wk-arr{flex:0 0 26px;height:26px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.26);color:#fff;font-size:15px;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:all .15s ease}
+.wk-arr:active{transform:scale(.92);background:rgba(255,255,255,.22)}
+.wk-strip{flex:1;display:flex;gap:4px;overflow-x:auto;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:3px;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.12);border-radius:999px}
+.wk-strip::-webkit-scrollbar{display:none}
+.wk-p{position:relative;flex:0 0 auto;border:0;border-radius:999px;background:transparent;color:rgba(255,255,255,.78);padding:4px 9px;font-size:11px;font-weight:800;letter-spacing:.2px;cursor:pointer;white-space:nowrap;transition:all .15s ease}
+.wk-p:hover{background:rgba(255,255,255,.14);color:#fff}
+.wk-p.has::after{content:"";position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:999px;background:#fde047}
+.wk-p.on{background:#fff;color:#0f1d38;box-shadow:0 1px 4px rgba(0,0,0,.24)}
+.wk-p.on::after{background:#2563eb}
+
+.tous-bar{display:flex;gap:8px;margin:8px 0 12px;flex-wrap:wrap}
+.tous-btn{flex:1;min-width:155px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border:0;border-radius:12px;font-size:12.5px;font-weight:800;color:#fff;cursor:pointer;box-shadow:0 3px 10px rgba(15,29,56,.18);transition:transform .12s ease,opacity .15s ease}
+.tous-btn:active{transform:scale(.97)}
+.tous-pdf{background:linear-gradient(135deg,#b91c1c,#ef4444)}
+.tous-xls{background:linear-gradient(135deg,#15803d,#22c55e)}
 </style></head><body>
 <div id="rsm" class="md" role="dialog" aria-modal="true"><div class="mdb"><h4 id="rsmt">⚠️ Réinitialiser</h4><div class="m" id="rsmb">Effacer les modifications locales de cette synthèse et restaurer les données par défaut ?</div><div class="mdr"><button type="button" class="mdc" id="rsc">Annuler</button><button type="button" class="mds" style="background:var(--ko)" id="rso">Confirmer</button></div></div></div>
 <div id="codm" class="md" role="dialog" aria-modal="true"><div class="mdb"><h4 id="codmt">🔒 Code de sécurité</h4><div class="m" id="codmb">Entrez le code secret pour confirmer cette action.</div><input id="codi" type="password" autocomplete="off" inputmode="text" placeholder="Code secret"><div id="coderr" class="m" style="color:var(--ko);font-weight:700;min-height:16px;margin-top:2px"></div><div class="mdr"><button type="button" class="mdc" id="codc">Annuler</button><button type="button" class="mds" style="background:var(--gr-ko)" id="codo">Confirmer</button></div></div></div>
@@ -635,7 +652,7 @@ nav button.on::before{
 </div></div>
 
 
-<header><div class="htop"><div class="htop-brand"><h1 id="ht" class="logo-h" aria-label="SYNTHÈSE PDS FERRAGE"><span class="logo-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 2.2L4.2 5.6V11.6C4.2 16.5 7.5 20.7 12 21.9C16.5 20.7 19.8 16.5 19.8 11.6V5.6L12 2.2Z" fill="rgba(255,255,255,0.12)" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 5L6.8 7.3V11.4C6.8 14.8 9 17.8 12 18.8C15 17.8 17.2 14.8 17.2 11.4V7.3L12 5Z" stroke="rgba(186,230,253,0.65)" stroke-width="0.9" stroke-linejoin="round"/><path d="M8.7 12.2L10.9 14.5L15.7 9.4" stroke="#fde047" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="logo-txt"><span class="logo-main">SYNTHÈSE</span><span class="logo-sub">PDS FERRAGE</span></span></h1><span id="hdr_ctrl" class="hdr-ctrl" title="Contrôleur"></span></div><div class="htop-act"><button id="inst_b" type="button" aria-label="Installer" title="Installer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button><button id="setb" type="button" aria-label="Paramètres">⚙️</button></div></div><div class="sw" role="tablist" aria-label="Choisir la synthèse"><button type="button" class="swb on" data-mod="f2">🏭 K3</button><button type="button" class="swb" data-mod="p21">🚗 P21</button></div><div class="r" style="direction:ltr"><input id="dt" type="date"><select id="sh"><option>A</option><option>B</option><option>N</option><option>Tous</option></select><span style="flex:1;display:flex;justify-content:flex-end;align-items:center;gap:6px"><span id="sy" style="display:flex;align-items:center"></span><div class="ctrl-pick-wrap" id="hdr_ctrl_wrap" title="Contrôleur"><span class="ctrl-pick-lbl">Contrôleur <span class="ctrl-pick-arr">▾</span></span><select id="hdr_ctrl_sel" aria-label="Contrôleur"></select></div><button id="pdp_b" type="button" class="pdpb" aria-label="PDP">PDP</button></span><button id="th" type="button" aria-label="Mode jour / nuit"></button><button id="cfg" aria-label="Cloud">☁️</button></div></header>
+<header><div class="htop"><div class="htop-brand"><h1 id="ht" class="logo-h" aria-label="SYNTHÈSE PDS FERRAGE"><span class="logo-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 2.2L4.2 5.6V11.6C4.2 16.5 7.5 20.7 12 21.9C16.5 20.7 19.8 16.5 19.8 11.6V5.6L12 2.2Z" fill="rgba(255,255,255,0.12)" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 5L6.8 7.3V11.4C6.8 14.8 9 17.8 12 18.8C15 17.8 17.2 14.8 17.2 11.4V7.3L12 5Z" stroke="rgba(186,230,253,0.65)" stroke-width="0.9" stroke-linejoin="round"/><path d="M8.7 12.2L10.9 14.5L15.7 9.4" stroke="#fde047" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="logo-txt"><span class="logo-main">SYNTHÈSE</span><span class="logo-sub">PDS FERRAGE</span></span></h1><span id="hdr_ctrl" class="hdr-ctrl" title="Contrôleur"></span></div><div class="htop-act"><button id="inst_b" type="button" aria-label="Installer" title="Installer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button><button id="setb" type="button" aria-label="Paramètres">⚙️</button></div></div><div class="sw" role="tablist" aria-label="Choisir la synthèse"><button type="button" class="swb on" data-mod="f2">🏭 K3</button><button type="button" class="swb" data-mod="p21">🚗 P21</button></div><div class="r" style="direction:ltr"><input id="dt" type="date"><select id="sh"><option>A</option><option>B</option><option>N</option><option>Tous</option></select><span style="flex:1;display:flex;justify-content:flex-end;align-items:center;gap:6px"><span id="sy" style="display:flex;align-items:center"></span><div class="ctrl-pick-wrap" id="hdr_ctrl_wrap" title="Contrôleur"><span class="ctrl-pick-lbl">Contrôleur <span class="ctrl-pick-arr">▾</span></span><select id="hdr_ctrl_sel" aria-label="Contrôleur"></select></div><button id="pdp_b" type="button" class="pdpb" aria-label="PDP">PDP</button></span><button id="th" type="button" aria-label="Mode jour / nuit"></button><button id="cfg" aria-label="Cloud">☁️</button></div><div class="wk-nav" aria-label="Semaines"><button type="button" class="wk-arr" id="wk_prev" aria-label="Semaine précédente" title="Semaine précédente">‹</button><div class="wk-strip" id="wk_strip" role="tablist" aria-label="Navigation par semaine"></div><button type="button" class="wk-arr" id="wk_next" aria-label="Semaine suivante" title="Semaine suivante">›</button></div></header>
 <main id="m"></main>
 <nav><button data-v="d" class="on">📊<br><span>Dashboard</span></button><button data-v="s">📝<br><span>Saisie</span></button><button data-v="r">✅<br><span>Respect</span></button><button data-v="x">📤<br><span>Export</span></button></nav>
 <script>
@@ -801,6 +818,10 @@ async function translateStateFields(to){
 function loadState(m){let s=null;try{s=JSON.parse(localStorage.getItem(m.key))}catch(e){}if(!s)s={date:m.data.date,shift:m.data.shift,sa:JSON.parse(JSON.stringify(m.data.st)),sr:JSON.parse(JSON.stringify(m.data.sr))};return s}
 function loadHist(m){let h={};try{h=JSON.parse(localStorage.getItem(m.key+"_hist"))||{}}catch(e){}if(m.id==="f2"){Object.keys(K3_SEED_HIST).forEach(dk=>{if(!h[dk])h[dk]=JSON.parse(JSON.stringify(K3_SEED_HIST[dk]))});if(!h[m.data.date]){h[m.data.date]={date:m.data.date,shift:m.data.shift,sa:JSON.parse(JSON.stringify(m.data.st)),sr:JSON.parse(JSON.stringify(m.data.sr)),ts:Date.now()}}}return h}
 const STATES={f2:loadState(MODS.f2),p21:loadState(MODS.p21)};
+const _IDB_NAME="synthese_pds_idb",_IDB_STORE="hists";let _idbP=null;
+function _idbOpen(){if(_idbP)return _idbP;_idbP=new Promise(res=>{try{if(!window.indexedDB)return res(null);const rq=indexedDB.open(_IDB_NAME,1);rq.onupgradeneeded=()=>{try{if(!rq.result.objectStoreNames.contains(_IDB_STORE))rq.result.createObjectStore(_IDB_STORE)}catch(e){}};rq.onsuccess=()=>res(rq.result);rq.onerror=()=>res(null)}catch(e){res(null)}});return _idbP}
+function idbGetHist(k){return _idbOpen().then(db=>db?new Promise(res=>{try{const tx=db.transaction(_IDB_STORE,"readonly"),rq=tx.objectStore(_IDB_STORE).get(k);rq.onsuccess=()=>res(rq.result||null);rq.onerror=()=>res(null)}catch(e){res(null)}}):null)}
+function idbPutHist(k,v){return _idbOpen().then(db=>db?new Promise(res=>{try{const tx=db.transaction(_IDB_STORE,"readwrite");tx.objectStore(_IDB_STORE).put(v,k);tx.oncomplete=()=>res(true);tx.onerror=()=>res(false)}catch(e){res(false)}}):false)}
 const HISTS={f2:loadHist(MODS.f2),p21:loadHist(MODS.p21)};
 (function migrateP21NbDef(){
   const FLAG="p21_nbdef_mig_v1";
@@ -1017,7 +1038,7 @@ function mergeShSlice(curMod,target,sl){
   });
   return true;
 }
-const saveHist=(localOnly=false)=>{const h=HISTS[mod],now=Date.now(),dt=S.date,curMod=mod,shList=activeShifts();const prev=h[dt]||{};const curTs=prev._shTs?{...prev._shTs}:{};if(!localOnly){shList.forEach(sh=>{curTs[sh]=now;const dk=`${curMod}_${dt}_${sh}`;window._lastEditTs[dk]=now;window._dirtyKeys.add(dk)});S._shTs={...(S._shTs||{}),...curTs};S._autoOk={};}const snap={date:dt,shift:S.shift,pdp:Boolean(S.pdp),ctrl:{...(S.ctrl||{})},sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:localOnly?(prev.ts||0):now,_shTs:curTs};h[dt]=snap;try{const ks=Object.keys(h).sort();while(ks.length>30){delete h[ks.shift()]}localStorage.setItem(MODS[curMod].key+"_hist",JSON.stringify(h))}catch(e){try{const ks=Object.keys(h).sort();while(ks.length>10){delete h[ks.shift()]}localStorage.setItem(MODS[curMod].key+"_hist",JSON.stringify(h))}catch(e2){}}if(localOnly)return;if(sbUrl&&sbKey){const fp=MODS[curMod].fb,rows=shList.map(sh=>({id:`${fp}_hist_${dt}_${sh}`,data:buildShSlice(curMod,S,sh,now),updated_at:new Date().toISOString()}));rows.push({id:`${fp}_pdp_${dt}`,data:{pdp:Boolean(S.pdp),ts:now},updated_at:new Date().toISOString()});fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(rows)}).then(r=>{if(r&&r.ok){shList.forEach(sh=>{const dk=`${curMod}_${dt}_${sh}`;if((window._lastEditTs[dk]||0)<=now)window._dirtyKeys.delete(dk)});setSy("ok")}else setSy("off")}).catch(()=>setSy("off"))}else if(fb){fetch(`${fb}/${MODS[curMod].fb}/hist/${dt}.json`,{method:"PUT",body:JSON.stringify(snap)}).then(r=>{if(r&&r.ok)shList.forEach(sh=>{const dk=`${curMod}_${dt}_${sh}`;if((window._lastEditTs[dk]||0)<=now)window._dirtyKeys.delete(dk)})}).catch(()=>{})}};
+const saveHist=(localOnly=false)=>{const h=HISTS[mod],now=Date.now(),dt=S.date,curMod=mod,shList=activeShifts();const prev=h[dt]||{};const curTs=prev._shTs?{...prev._shTs}:{};if(!localOnly){shList.forEach(sh=>{curTs[sh]=now;const dk=`${curMod}_${dt}_${sh}`;window._lastEditTs[dk]=now;window._dirtyKeys.add(dk)});S._shTs={...(S._shTs||{}),...curTs};S._autoOk={};}const snap={date:dt,shift:S.shift,pdp:Boolean(S.pdp),ctrl:{...(S.ctrl||{})},sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:localOnly?(prev.ts||0):now,_shTs:curTs};h[dt]=snap;idbPutHist(MODS[curMod].key+"_hist",h);try{const ls={};Object.keys(h).sort().slice(-30).forEach(k=>{ls[k]=h[k]});localStorage.setItem(MODS[curMod].key+"_hist",JSON.stringify(ls))}catch(e){try{const ls={};Object.keys(h).sort().slice(-10).forEach(k=>{ls[k]=h[k]});localStorage.setItem(MODS[curMod].key+"_hist",JSON.stringify(ls))}catch(e2){}}if(localOnly)return;if(sbUrl&&sbKey){const fp=MODS[curMod].fb,rows=shList.map(sh=>({id:`${fp}_hist_${dt}_${sh}`,data:buildShSlice(curMod,S,sh,now),updated_at:new Date().toISOString()}));rows.push({id:`${fp}_pdp_${dt}`,data:{pdp:Boolean(S.pdp),ts:now},updated_at:new Date().toISOString()});fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(rows)}).then(r=>{if(r&&r.ok){shList.forEach(sh=>{const dk=`${curMod}_${dt}_${sh}`;if((window._lastEditTs[dk]||0)<=now)window._dirtyKeys.delete(dk)});setSy("ok")}else setSy("off")}).catch(()=>setSy("off"))}else if(fb){fetch(`${fb}/${MODS[curMod].fb}/hist/${dt}.json`,{method:"PUT",body:JSON.stringify(snap)}).then(r=>{if(r&&r.ok)shList.forEach(sh=>{const dk=`${curMod}_${dt}_${sh}`;if((window._lastEditTs[dk]||0)<=now)window._dirtyKeys.delete(dk)})}).catch(()=>{})}};
 const save=(localOnly=false)=>{try{localStorage.setItem(MODS[mod].key,JSON.stringify(S))}catch(e){}saveHist(localOnly)};
 function blankDay(){
   const d=MODS[mod].data,sa={},sr={},shs=["A","B","N"];
@@ -1088,6 +1109,54 @@ function switchDate(nd){
   render();
 }
 function isoWeekInfo(ds){const d=new Date((ds||S.date)+"T12:00:00");if(isNaN(d))return{sem:K3_ARCH.sem,dayIdx:0,dates:[]};const day=(d.getDay()+6)%7;const mon=new Date(d);mon.setDate(d.getDate()-day);const dates=[];for(let i=0;i<7;i++){const x=new Date(mon);x.setDate(mon.getDate()+i);dates.push(x.toISOString().slice(0,10))}const thu=new Date(d);thu.setDate(d.getDate()+3-day);const yStart=new Date(thu.getFullYear(),0,1);const wn=Math.ceil((((thu-yStart)/86400000)+1)/7);return{sem:"S"+String(wn).padStart(2,"0"),dayIdx:day,dates}}
+function isoYearOf(ds){const d=new Date((ds||S.date)+"T12:00:00");if(isNaN(d))return new Date().getFullYear();const day=(d.getDay()+6)%7;const thu=new Date(d);thu.setDate(d.getDate()+3-day);return thu.getFullYear()}
+function isoYearWeeks(yr){
+  const jan4=new Date(yr,0,4,12,0,0);
+  const d1=(jan4.getDay()+6)%7;
+  const mon1=new Date(jan4);mon1.setDate(jan4.getDate()-d1);
+  const weeks=[];
+  for(let w=0;w<53;w++){
+    const m=new Date(mon1);m.setDate(mon1.getDate()+w*7);
+    const thu=new Date(m);thu.setDate(m.getDate()+3);
+    if(thu.getFullYear()>yr)break;
+    const dates=[];
+    for(let i=0;i<7;i++){const x=new Date(m);x.setDate(m.getDate()+i);dates.push(x.toISOString().slice(0,10))}
+    const wn=w+1;
+    weeks.push({sem:"S"+String(wn).padStart(2,"0"),wn,mon:dates[0],dates});
+  }
+  return weeks;
+}
+function jumpToWeek(monStr){
+  if(!monStr)return;
+  const wk=isoWeekInfo(monStr);
+  const h=HISTS[mod]||{};
+  const arch=wk.dates.filter(dt=>h[dt]&&h[dt].sa&&h[dt].sr).sort();
+  const target=arch.length?arch[arch.length-1]:monStr;
+  switchDate(target);
+}
+function shiftWeekBy(delta){
+  const d=new Date((S.date||todayStr())+"T12:00:00");
+  if(isNaN(d))return;
+  d.setDate(d.getDate()+delta*7);
+  const mon=isoWeekInfo(d.toISOString().slice(0,10)).dates[0];
+  jumpToWeek(mon);
+}
+let _lastWkBarKey="";
+function renderWeekBar(){
+  const strip=$("wk_strip");if(!strip)return;
+  const yr=isoYearOf(S.date);
+  const curWk=isoWeekInfo(S.date);
+  const h=HISTS[mod]||{};
+  const hasSet=new Set();
+  Object.keys(h).forEach(dt=>{if(h[dt]&&h[dt].sa){const wi=isoWeekInfo(dt);if(isoYearOf(dt)===yr)hasSet.add(wi.sem)}});
+  const key=mod+"|"+yr+"|"+curWk.sem+"|"+Array.from(hasSet).sort().join(",");
+  if(key===_lastWkBarKey)return;
+  _lastWkBarKey=key;
+  const weeks=isoYearWeeks(yr);
+  strip.innerHTML=weeks.map(w=>`<button type="button" role="tab" aria-selected="${w.sem===curWk.sem}" class="wk-p${w.sem===curWk.sem?" on":""}${hasSet.has(w.sem)?" has":""}" data-wk-mon="${w.mon}" title="${yr} · ${w.sem} (${w.dates[0]} → ${w.dates[6]})">${w.sem}</button>`).join("");
+  const act=strip.querySelector(".wk-p.on");
+  if(act){requestAnimationFrame(()=>{try{act.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})}catch(e){strip.scrollLeft=Math.max(0,act.offsetLeft-strip.clientWidth/2+act.clientWidth/2)}})}
+}
 const toast=m=>{const e=document.createElement("div");e.className="t";e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)};
 const shLbls=()=>["A","B","N"];
 const shDisp=sh=>sh==="C"?"N":sh;
@@ -1250,7 +1319,7 @@ async function pull(force){
       if(!po)return;const lh=HISTS[cur][dk]||(HISTS[cur][dk]={date:dk,shift:STATES[cur].shift,pdp:false,sa:{},sr:{},ts:0});
       if((po.ts||0)>(lh._pdpTs||0)){lh._pdpTs=po.ts;lh.pdp=Boolean(po.pdp);if(dk===STATES[cur].date)STATES[cur].pdp=Boolean(po.pdp);hch++;ch++;}
     });
-    if(hch){try{localStorage.setItem(MODS[cur].key+"_hist",JSON.stringify(HISTS[cur]))}catch(e){}}
+    if(hch){idbPutHist(MODS[cur].key+"_hist",HISTS[cur]);try{const ls={};Object.keys(HISTS[cur]).sort().slice(-30).forEach(k=>{ls[k]=HISTS[cur][k]});localStorage.setItem(MODS[cur].key+"_hist",JSON.stringify(ls))}catch(e){}}
     if(Array.isArray(j.audit)&&j.audit.length&&(!AUDITS.length||(j.audit[0].ts||0)>(AUDITS[0].ts||0))){AUDITS=j.audit;try{localStorage.setItem("synthese_audits",JSON.stringify(AUDITS))}catch(e){}ch++}
     if(ch){try{localStorage.setItem(MODS[cur].key,JSON.stringify(STATES[cur]))}catch(e){}if(cur===mod){if(!force&&isEd()){window._needRender=true}else{window._needRender=false;render()}}}
     setSy(sbUrl&&sbKey?"ok":"ok_fb");
@@ -1577,6 +1646,95 @@ async function dlChart(btn,forcedWrap){
     if(!forcedWrap)toast(lang==="ar"?`تم تحميل الصورة بدقة ${width}×${height}`:`PNG téléchargé (${width}×${height})`);
   }catch(e){toast("Erreur PNG : "+e.message)}
 }
+async function exportTousPdf(){
+  try{
+    const wraps=[...document.querySelectorAll(".ch-w[data-chart-title]")];
+    if(!wraps.length){toast(lang==="ar"?"افتح لوحة القيادة أولاً لعرض المبيانات":"Ouvrez d'abord le Dashboard");return}
+    toast(lang==="ar"?"جاري تجهيز ملف PDF المرتّب...":"Préparation du PDF...");
+    const mTag=mod==="f2"?"K3":"P21";
+    const wk=isoWeekInfo(S.date);
+    const a=agg(()=>1),b=agr(()=>1),n=DATA.sa.filter(r=>r.g).length*cols().length;
+    const eqLbl="A / B / N (Tous)";
+    // Collect chart images
+    const imgs=[];
+    for(const w of wraps){
+      const res=await renderChartToPng(w,true);
+      imgs.push({title:res.title||"",dataUrl:res.dataUrl});
+    }
+    // Collect Plan d'action rows (Saisie + Respect) for the selected day across Tous (A/B/N)
+    const paSa=[],paSr=[];
+    DATA.sa.forEach(it=>{
+      const o=S.sa[it.r];if(!o)return;
+      activeShifts().forEach(sh=>{
+        if(o[SC[sh]]==="NOK"){
+          const f=getShFields("sa",it.r,sh);
+          if((f.O||"").trim()||(f.P||"").trim())paSa.push({u:it.u,eq:shDisp(sh),ctrl:it.g,nb:f.M||"1",act:f.O||"",pil:f.P||"",del:f.Q||"",st:f.R||"À faire"});
+        }
+      });
+    });
+    DATA.re.forEach(it=>{
+      const o=S.sr[it.r];if(!o)return;
+      activeShifts().forEach(sh=>{
+        if(o[RC[sh]]==="NOK"){
+          const f=getShFields("sr",it.r,sh);
+          if((f.H||"").trim()||(f.I||"").trim())paSr.push({u:it.u,eq:shDisp(sh),ctrl:it.c,act:f.H||"",pil:f.I||"",del:f.J||"",st:f.K||"À faire"});
+        }
+      });
+    });
+    const stBadge=st=>{
+      const s=String(st||"À faire");
+      const bg=s==="Clôturé"?"#dcfce7":s==="En cours"?"#fef3c7":"#fee2e2";
+      const fg=s==="Clôturé"?"#166534":s==="En cours"?"#92400e":"#991b1b";
+      return `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;background:${bg};color:${fg}">${esc(s)}</span>`;
+    };
+    const tblSa=paSa.length?`<table><thead><tr><th>UEP</th><th>Éq.</th><th>Point de contrôle</th><th>Nb</th><th>Action</th><th>Pilote</th><th>Délai</th><th>Statut</th></tr></thead><tbody>${paSa.map(r=>`<tr><td><b>${esc(r.u)}</b></td><td>${esc(r.eq)}</td><td>${esc(r.ctrl)}</td><td style="text-align:center">${esc(r.nb)}</td><td>${esc(r.act)}</td><td>${esc(r.pil)}</td><td>${esc(r.del)}</td><td>${stBadge(r.st)}</td></tr>`).join("")}</tbody></table>`:`<p class="empty">Aucune action Saisie enregistrée ce jour.</p>`;
+    const tblSr=paSr.length?`<table><thead><tr><th>UEP</th><th>Éq.</th><th>Critère</th><th>Action</th><th>Pilote</th><th>Délai</th><th>Statut</th></tr></thead><tbody>${paSr.map(r=>`<tr><td><b>${esc(r.u)}</b></td><td>${esc(r.eq)}</td><td>${esc(r.ctrl)}</td><td>${esc(r.act)}</td><td>${esc(r.pil)}</td><td>${esc(r.del)}</td><td>${stBadge(r.st)}</td></tr>`).join("")}</tbody></table>`:`<p class="empty">Aucune action Respect PDS enregistrée ce jour.</p>`;
+    const chartsHtml=imgs.map((im,i)=>`<div class="ch-card"><div class="ch-t">${i+1}. ${esc(im.title)}</div><img src="${im.dataUrl}" alt="${esc(im.title)}"></div>`).join("");
+    const docHtml=`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Rapport_${mTag}_Tous_${S.date}</title><style>
+      @page{size:A4 landscape;margin:10mm}
+      *{box-sizing:border-box}
+      body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;margin:0;padding:16px;color:#0f172a;background:#f8fafc}
+      .hdr{background:linear-gradient(135deg,#0f1d38,#1e3a8a);color:#fff;padding:18px 22px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+      .hdr h1{margin:0;font-size:19px;letter-spacing:.3px}.hdr p{margin:4px 0 0;font-size:12px;opacity:.88}
+      .hdr-r{text-align:right;font-size:12px;line-height:1.5}
+      .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+      .kpi{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;text-align:center}
+      .kpi span{display:block;font-size:10.5px;color:#64748b;font-weight:700;text-transform:uppercase}.kpi b{display:block;font-size:18px;margin-top:3px;color:#0f1d38}
+      h2{font-size:14px;color:#0f1d38;margin:16px 0 8px;padding-bottom:4px;border-bottom:2px solid #2563eb;page-break-after:avoid}
+      .ch-card{background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:10px 12px;margin-bottom:12px;page-break-inside:avoid}
+      .ch-t{font-size:11.5px;font-weight:800;color:#1e293b;margin-bottom:6px}
+      .ch-card img{width:100%;height:auto;max-height:150mm;object-fit:contain;display:block;border-radius:8px}
+      table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;border:1px solid #cbd5e1;font-size:11px;margin-bottom:12px}
+      th{background:#0f1d38;color:#fff;text-align:left;padding:7px 8px;font-size:10.5px}
+      td{padding:6px 8px;border-top:1px solid #e2e8f0;vertical-align:top}
+      tbody tr:nth-child(even){background:#f8fafc}
+      .empty{font-size:11.5px;color:#64748b;background:#fff;border:1px dashed #cbd5e1;padding:10px 12px;border-radius:10px}
+      .p-btn{position:fixed;bottom:14px;right:14px;background:#2563eb;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:800;cursor:pointer;box-shadow:0 6px 20px rgba(37,99,235,.4)}
+      @media print{body{background:#fff;padding:0}.p-btn{display:none}.hdr,.kpi,th,.ch-card{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+    </style></head><body>
+      <div class="hdr"><div><h1>SYNTHÈSE CONFORMITÉ FERRAGE — ${mTag}</h1><p>Rapport global · Graphiques & Plan d'action · Équipe : ${eqLbl}</p></div><div class="hdr-r"><b>Date :</b> ${esc(S.date)}<br><b>Semaine :</b> ${esc(wk.sem)}</div></div>
+      <div class="kpis"><div class="kpi"><span>Conformité</span><b>${pc(rt(a))}</b></div><div class="kpi"><span>Réalisés</span><b>${a[0]+a[1]} / ${n}</b></div><div class="kpi"><span>Écarts</span><b>${a[1]}</b></div><div class="kpi"><span>Respect PDS</span><b>${pc(rt(b))}</b></div></div>
+      <h2>Graphiques — Synthèse (${esc(wk.sem)} · ${eqLbl})</h2>
+      ${chartsHtml}
+      <div style="page-break-before:always"></div>
+      <h2>Plan d'action — Saisie (${esc(S.date)} · ${eqLbl})</h2>
+      ${tblSa}
+      <h2>Plan d'action — Respect PDS (${esc(S.date)} · ${eqLbl})</h2>
+      ${tblSr}
+      <button class="p-btn" onclick="window.print()">🖨️ Enregistrer en PDF</button>
+      <script>window.addEventListener("load",()=>setTimeout(()=>{try{window.print()}catch(e){}},350));<\/script>
+    </body></html>`;
+    const win=window.open("","_blank");
+    if(win){win.document.open();win.document.write(docHtml);win.document.close();}
+    else{
+      const blob=new Blob([docHtml],{type:"text/html;charset=utf-8"});
+      const aEl=document.createElement("a");aEl.href=URL.createObjectURL(blob);
+      aEl.download=`Rapport_${mTag}_Tous_${S.date}.html`;aEl.click();
+      setTimeout(()=>URL.revokeObjectURL(aEl.href),2000);
+      toast(lang==="ar"?"تم تحميل التقرير — افتحه واضغط طباعة لحفظه كـ PDF":"Rapport téléchargé — ouvrez-le puis Imprimer → PDF");
+    }
+  }catch(e){toast("Erreur PDF : "+e.message)}
+}
 async function dlAllCharts(){
   const wraps=[...document.querySelectorAll(".ch-w[data-chart-title]")];
   if(!wraps.length){toast(lang==="ar"?"لا توجد مبيانات للتحميل":"Aucun graphique disponible");return}
@@ -1705,7 +1863,7 @@ function k3Dash(a,b,n,op,er){
   Object.keys(HISTS[mod]).forEach(dStr=>{const ho=HISTS[mod][dStr];if(ho&&ho.sa)addDayToWk(dStr,ho.sa,Boolean(ho.pdp))});
   const s4Series=ueps.map((u,i)=>({name:u,color:getUepCol(u),vals:wkCats.map(w=>wkTotals[w][i]||0)}));
   return`${pastLockBar()}${(S.pdp?`<div class="pdp-ban"><span>⏸️ <b>PDP</b> — ${lang==="ar"?"لا يوجد إنتاج في هذا اليوم":"Pas de production ce jour"} (${esc(S.date)})</span><button type="button" class="bsm" data-unpdp="1">${lang==="ar"?"إلغاء PDP":"Annuler PDP"}</button></div>`:"")}<div class="k"><div><span>${T("k_conf")}</span><b class="${cls(rt(a))}">${pc(rt(a))}</b></div><div><span>${T("k_real")}</span><b>${a[0]+a[1]} / ${n}</b></div><div><span>${T("k_ec")}</span><b>${a[1]}</b></div><div><span>${T("k_resp")}</span><b class="${cls(rt(b))}">${pc(rt(b))}</b></div><div><span>${T("k_er")}</span><b>${b[1]}</b></div><div><span>${T("k_op")}</span><b>${op}</b></div></div>
-<button type="button" class="ch-all" onclick="dlAllCharts()">📸 ${lang==="ar"?"تحميل صور جميع المبيانات (PNG)":"Télécharger tous les graphiques (PNG)"}</button>
+<button type="button" class="ch-all" onclick="dlAllCharts()">📸 ${lang==="ar"?"تحميل صور جميع المبيانات (PNG)":"Télécharger tous les graphiques (PNG)"}</button>${S.shift==="Tous"?`<div class="tous-bar"><button type="button" class="tous-btn tous-pdf" onclick="exportTousPdf()">📄 ${lang==="ar"?"تحميل PDF (المبيانات + Plan d'action)":"Exporter PDF (Graphiques + Plan d'action)"}</button><button type="button" class="tous-btn tous-xls" onclick="exportXlsx()">📊 ${lang==="ar"?"تحميل Excel (المبيانات + Plan d'action)":"Exporter Excel (Graphiques + Plan d'action)"}</button></div>`:""}
 <h3>${esc(t1)}</h3><div class="card">${defTable}${svgStackedLine(ueps,s1Series,t1)}</div>
 <h3>${esc(t2)}</h3><div class="card">${topDayHtml}${svgPareto(topDayChart,t2)}</div>
 <h3>${esc(t3)}</h3><div class="card">${dayTable}${svgStackedLine(shownDays,s2Series,t3)}</div>
@@ -2176,7 +2334,7 @@ function paintHdrCtrl(){
   const v=getCtrlVal(S.shift);
   el.textContent=v?"👤 "+v:"";
 }
-function render(){
+function render(){if(typeof renderWeekBar==="function")renderWeekBar();
   if(typeof paintPdp==="function")paintPdp();
   paintHdrCtrl();if(typeof syncTopCtrlSelect==="function")syncTopCtrlSelect();
   $("m").innerHTML=view==="d"?dash():view==="s"?list("sa"):view==="r"?list("sr"):view==="x"?xi():prefs();
@@ -2289,7 +2447,7 @@ function syncTopCtrlSelect(){
     }
   }catch(e){}
 })();
-if(S.shift==="C")S.shift="N";$("dt").value=S.date;$("sh").value=normSh(S.shift);$("dt").onchange=()=>switchDate($("dt").value);$("sh").onchange=()=>{S.shift=normSh($("sh").value);save(true);render()};
+if(S.shift==="C")S.shift="N";$("dt").value=S.date;$("sh").value=normSh(S.shift);$("dt").onchange=()=>switchDate($("dt").value);if($("wk_prev"))$("wk_prev").onclick=()=>shiftWeekBy(-1);if($("wk_next"))$("wk_next").onclick=()=>shiftWeekBy(1);if($("wk_strip"))$("wk_strip").onclick=e=>{const b=e.target.closest("[data-wk-mon]");if(b)jumpToWeek(b.getAttribute("data-wk-mon"))};$("sh").onchange=()=>{S.shift=normSh($("sh").value);save(true);render()};
 if($("hdr_ctrl_sel")){
   $("hdr_ctrl_sel").onchange=e=>{
     const sh=S.shift;
@@ -2552,5 +2710,17 @@ if(isOnlineCfg()){
   if(_s51SyncPromises.length){Promise.all(_s51SyncPromises).finally(()=>pull(true));}
   else pull();
 }
+
+Promise.all(["f2","p21"].map(mId=>idbGetHist(MODS[mId].key+"_hist").then(saved=>{
+  if(!saved||typeof saved!=="object")return 0;
+  let added=0;const dst=HISTS[mId];
+  Object.keys(saved).forEach(dk=>{
+    const so=saved[dk],lo=dst[dk];
+    if(so&&so.sa&&(!lo||(so.ts||0)>(lo.ts||0))){dst[dk]=so;added++}
+  });
+  return added;
+}))).then(res=>{
+  if(res.some(n=>n>0)){_lastWkBarKey="";if(typeof isEd!=="function"||!isEd())render();}
+}).catch(()=>{});
 if("serviceWorker" in navigator){addEventListener("load",()=>{navigator.serviceWorker.getRegistrations().then(regs=>regs.forEach(r=>{try{r.update()}catch(e){}})).catch(()=>{});navigator.serviceWorker.register("sw.js?v=2.9").then(r=>{if(r&&r.update)r.update()}).catch(()=>{})});}
 </script></body></html>
