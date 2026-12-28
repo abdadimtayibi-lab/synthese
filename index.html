@@ -1633,9 +1633,9 @@ function renderChartToPng(wrap,needDataUrl){
     const title=wrap.getAttribute("data-chart-title")||"Synthèse";
     const vb=(svg.getAttribute("viewBox")||"0 0 560 200").split(/\s+/).map(Number);
     const sw=vb[2]||560,sh=vb[3]||200;
-    const ios=isIOSDev(),maxW=ios?3840:6400,maxPx=ios?12000000:32000000;
+    const ios=isIOSDev(),maxW=ios?2800:3200,maxPx=ios?6500000:8000000;
     const padBase=16,hdrBase=44,totW=sw+padBase*2,totH=sh+padBase*2+hdrBase;
-    let sc=sw>900?(ios?4:6):(ios?6:8);
+    let sc=sw>900?3:4;
     sc=Math.min(sc,maxW/totW,Math.sqrt(maxPx/(totW*totH)));
     if(!Number.isFinite(sc)||sc<2)sc=2;
     const pad=Math.round(padBase*sc),hdr=Math.round(hdrBase*sc);
@@ -1682,9 +1682,17 @@ function renderChartToPng(wrap,needDataUrl){
         }
         ctx.fillText(title,pad,hdr/2);
         ctx.drawImage(img,pad,hdr+pad,imgW,imgH);
-        const wantUrl=Boolean(needDataUrl||ios);
-        const dataUrl=wantUrl?cv.toDataURL("image/png",1.0):"";
-        cv.toBlob(b=>b?resolve({blob:b,dataUrl,title,width:cw,height:ch}):reject(new Error("PNG failed")),"image/png",1.0);
+        const finish=(blob,dataUrl)=>resolve({blob,dataUrl,title,width:cw,height:ch});
+        if(needDataUrl&&!ios){return finish(null,cv.toDataURL("image/png"));}
+        cv.toBlob(b=>{
+          if(!b)return reject(new Error("PNG failed"));
+          if(needDataUrl||ios){
+            const fr=new FileReader();
+            fr.onload=()=>finish(b,fr.result);
+            fr.onerror=()=>finish(b,cv.toDataURL("image/png"));
+            fr.readAsDataURL(b);
+          }else finish(b,"");
+        },"image/png");
       }catch(err){reject(err)}
     };
     img.onload=()=>{if(img.decode)img.decode().then(draw,draw);else draw()};
@@ -1719,6 +1727,7 @@ async function dlChart(btn,forcedWrap){
   }catch(e){toast("Erreur PNG : "+e.message)}
 }
 async function exportTousPdf(){
+  window._exportBusy=true;
   try{
     const allWraps=[...document.querySelectorAll(".ch-w[data-chart-title]")];
     if(!allWraps.length){toast(lang==="ar"?"افتح لوحة القيادة أولاً لعرض المبيانات":"Ouvrez d'abord le Dashboard");return}
@@ -1879,8 +1888,9 @@ async function exportTousPdf(){
       toast(lang==="ar"?"تم تحميل التقرير الأسبوعي — افتحه واضغط طباعة لحفظه كـ PDF":"Rapport hebdo téléchargé — Imprimer → PDF");
     }
   }catch(e){toast("Erreur PDF : "+e.message)}
+  finally{window._exportBusy=false}
 }
-async function dlAllCharts(){
+async function dlAllCharts(){window._exportBusy=true;try{
   const wraps=[...document.querySelectorAll(".ch-w[data-chart-title]")];
   if(!wraps.length){toast(lang==="ar"?"لا توجد مبيانات للتحميل":"Aucun graphique disponible");return}
   if(isIOSDev()){
@@ -1896,10 +1906,10 @@ async function dlAllCharts(){
   }
   for(let i=0;i<wraps.length;i++){
     await dlChart(null,wraps[i]);
-    if(i<wraps.length-1)await new Promise(r=>setTimeout(r,350));
+    if(i<wraps.length-1)await new Promise(r=>setTimeout(r,100));
   }
   toast(lang==="ar"?`تم تحميل ${wraps.length} صور للمبيانات`:`${wraps.length} graphiques téléchargés`);
-}
+}finally{window._exportBusy=false}}
 function k3Def(r,saObj){
   const o=(saObj||S.sa)[r.r];if(!o)return 0;
   let tot=0;
@@ -2641,7 +2651,7 @@ $("fbs").onclick=()=>{
   $("fbm").classList.remove("on");
   if(isOnlineCfg()){syncNow()}else{setSy("");render()}
 };
-const _fastPull=()=>{if(!isOnlineCfg()||document.hidden||window._pullBusy)return;window._pullBusy=true;Promise.resolve(pull()).catch(()=>{}).finally(()=>{window._pullBusy=false})};
+const _fastPull=()=>{if(!isOnlineCfg()||document.hidden||window._pullBusy||window._exportBusy)return;window._pullBusy=true;Promise.resolve(pull()).catch(()=>{}).finally(()=>{window._pullBusy=false})};
 setInterval(_fastPull,2000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)_fastPull()});
 window.addEventListener("focus",_fastPull);
