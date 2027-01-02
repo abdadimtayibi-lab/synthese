@@ -865,7 +865,7 @@ main#m{display:block;min-width:0;width:100%}
 </div>
 
 
-<div id="pwm" class="mod"><div class="mc">
+<div id="pwm" class="md" role="dialog" aria-modal="true"><div class="mdb">
   <h3 id="pwmt">🔑 Changer le mot de passe</h3>
   <div class="m" id="pwmd" style="margin-bottom:8px">Choisissez un nouveau mot de passe (6 caractères minimum).</div>
   <input id="pwi_1" type="password" autocomplete="new-password" placeholder="Nouveau mot de passe" style="width:100%;margin-bottom:8px">
@@ -3412,6 +3412,8 @@ if("serviceWorker" in navigator){addEventListener("load",()=>{navigator.serviceW
       if(!s || typeof s!=="object") return null;
       const a = ACCESS_MAP[normCode(s.n)];
       if(!a || s.shift!==a.shift) return null;
+      const sb = JSON.parse(localStorage.getItem("pds3_sb_session")||"null");
+      if(!sb || !sb.access_token || (sb.email && sb.email.toLowerCase() !== a.email.toLowerCase())) return null;
       return {n:a.n, shift:a.shift, role:a.role};
     }catch(e){ return null; }
   }
