@@ -52,10 +52,6 @@ body::before{content:"";position:fixed;inset:0;z-index:-2;background:
   radial-gradient(60% 45% at 15% 0%,rgba(37,99,235,.22),transparent 60%),
   radial-gradient(45% 38% at 90% 12%,rgba(34,211,238,.14),transparent 60%),
   radial-gradient(50% 42% at 55% 105%,rgba(99,102,241,.16),transparent 62%),var(--bg1)}
-.orb{position:fixed;border-radius:50%;filter:blur(90px);opacity:.35;z-index:-1;pointer-events:none;animation:fl 14s ease-in-out infinite}
-.orb.o1{width:420px;height:420px;background:#1d4ed8;top:-140px;left:-120px}
-.orb.o2{width:360px;height:360px;background:#0891b2;bottom:-120px;right:-100px;animation-delay:-6s}
-@keyframes fl{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,30px) scale(1.08)}}
 svg.ic{width:1.15em;height:1.15em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em;flex:none}
 ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:var(--brd2);border-radius:9px}::-webkit-scrollbar-track{background:transparent}
 /* ===== LOGIN ===== */
@@ -211,10 +207,6 @@ td.nt{background:rgba(148,163,184,.12);color:var(--mu);font-weight:700}
 .btn.gr{background:rgba(148,163,184,.14);color:var(--mu)}
 .btn.dg{background:linear-gradient(135deg,#b91c1c,#ef4444);color:#fff}
 /* toast */
-#toasts{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;align-items:center}
-.toast{background:#0d1526;color:#eef3ff;border:1px solid var(--brd2);border-radius:999px;padding:10px 20px;font-weight:700;font-size:12.5px;box-shadow:0 14px 40px rgba(0,0,0,.4);animation:tup .3s ease;display:flex;gap:9px;align-items:center}
-.toast svg{color:var(--ac2)}
-@keyframes tup{from{opacity:0;transform:translateY(16px)}}
 /* bottom nav mobile */
 #bnav{display:none}
 @media(max-width:900px){
@@ -329,8 +321,6 @@ body{height:auto!important;min-height:100dvh;overflow-y:auto!important;overflow-
 .it{background:rgba(255,255,255,.04)}
 [data-theme=light] .card{background:rgba(255,255,255,.94)}
 [data-theme=light] .it{background:rgba(255,255,255,.90)}
-/* Stop orb blur animation from starving mobile/WebView compositor */
-.orb{animation:none!important;opacity:.22}
 /* Make topbar scrollable/wrapping cleanly on narrow screens */
 .topbar{position:sticky;top:0;z-index:30;flex-wrap:wrap;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 @media(max-width:860px){
@@ -832,7 +822,7 @@ main#m{display:block;min-width:0;width:100%}
   </div>
   <div id="box_sb">
     <div class="m" style="line-height:1.45">1. Sur <b>supabase.com</b> → <b>SQL Editor</b>, exécutez ce code une seule fois :<br>
-    <code style="display:block;background:var(--bg);padding:6px;border-radius:8px;font-size:10.5px;margin:4px 0;user-select:all">create table if not exists k3_sync (id text primary key, data jsonb not null, updated_at timestamptz default now()); alter table k3_sync disable row level security;</code></div>
+    <code style="display:block;background:var(--bg);padding:6px;border-radius:8px;font-size:10.5px;margin:4px 0;user-select:all">create table if not exists k3_sync (id text primary key, data jsonb not null, updated_at timestamptz default now()); alter table k3_sync enable row level security;</code></div>
     <button type="button" class="bsm" id="cpy_sql" style="margin-bottom:6px">📋 Copier le SQL</button>
     <input id="sbi_u" type="url" placeholder="Project URL : https://xxxx.supabase.co">
     <input id="sbi_k" type="text" placeholder="Anon Public Key : eyJhbGciOi...">
@@ -864,15 +854,28 @@ main#m{display:block;min-width:0;width:100%}
     <div class="lg-logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.2 4.2 5.6V11.6C4.2 16.5 7.5 20.7 12 21.9c4.5-1.2 7.8-5.4 7.8-11.6V5.6L12 2.2Z"/><path d="M8.7 12.2 10.9 14.5 15.7 9.4" stroke="#fde047" stroke-width="2.4"/></svg></div>
     <h1 id="lg-title">SYNTHÈSE PDS</h1>
     <div class="sub" id="lg-sub">CONFORMITÉ FERRAGE • ACCÈS SÉCURISÉ</div>
-    <div class="lg-form">
-      <input type="text" id="access-code" dir="ltr" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="go" placeholder="Nom / Code d’accès">
-      <button type="button" class="btn pr" id="login-go">Entrer</button>
+    <div class="lg-form" style="flex-direction:column;gap:8px">
+      <input type="text" id="access-code" dir="ltr" autocomplete="username" spellcheck="false" autocapitalize="characters" enterkeyhint="next" placeholder="Nom du contrôleur (ex: RIDA)">
+      <input type="password" id="access-pass" dir="ltr" autocomplete="current-password" enterkeyhint="go" placeholder="Mot de passe">
+      <button type="button" class="btn pr" id="login-go" style="width:100%">Entrer</button>
     </div>
     <div class="pin-err" id="pin-err"></div>
     <div class="lg-foot" id="lg-foot">v3.0 Premium • Accès réservé par équipe</div>
   </div>
 </div>
 
+
+<div id="pwm" class="mod"><div class="mc">
+  <h3 id="pwmt">🔑 Changer le mot de passe</h3>
+  <div class="m" id="pwmd" style="margin-bottom:8px">Choisissez un nouveau mot de passe (6 caractères minimum).</div>
+  <input id="pwi_1" type="password" autocomplete="new-password" placeholder="Nouveau mot de passe" style="width:100%;margin-bottom:8px">
+  <input id="pwi_2" type="password" autocomplete="new-password" placeholder="Confirmer le mot de passe" style="width:100%;margin-bottom:6px">
+  <div id="pwerr" style="color:#f87171;font-size:12px;min-height:16px;margin-bottom:8px"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end">
+    <button type="button" class="bsm" id="pwc">Annuler</button>
+    <button type="button" class="btn pr" id="pwo">Enregistrer</button>
+  </div>
+</div></div>
 <!-- ============ APP SHELL (index1.html template) ============ -->
 <div id="app">
 <div class="shell">
@@ -985,8 +988,8 @@ const I18N={
     set_cl:"Synchronisation Cloud",set_cl_b:"☁️ Configurer Firebase",
     set_rst:"Données locales ({m})",set_rst_d:"Restaurer les valeurs d'origine pour cette synthèse",set_rst_b:"🗑️ Réinitialiser",
     about:"À propos de l'application",
-    about_d:"Application de suivi Conformité & Respect PDS Ferrage (F2 : 301 contrôles, 50 respect — P21 : 135 contrôles, 50 respect). Export Excel et saisie 100% hors ligne.",
-    ver:"Version 2.9 · 26/12/2026",
+    about_d:"Application de suivi Conformité & Respect PDS Ferrage (F2 : 301 contrôles, 50 respect — P21 : 189 contrôles, 50 respect). Export Excel et saisie 100% hors ligne.",
+    ver:"Version 3.0 · 02/01/2027",
     rst_t:"⚠️ Réinitialiser {m}",rst_b:"Effacer les modifications locales de cette synthèse et restaurer les données par défaut ?",
     cancel:"Annuler",confirm:"Confirmer",on:"Activé",off:"Désactivé",
     tr_done:"Traduction terminée ✔",rst_done:"Données restaurées ✔",ex_ok:"Excel téléchargé ✔",
@@ -1011,8 +1014,8 @@ const I18N={
     set_cl:"المزامنة السحابية",set_cl_b:"☁️ إعداد Firebase",
     set_rst:"البيانات المحلية ({m})",set_rst_d:"استرجاع البيانات الافتراضية لهذا القسم فقط",set_rst_b:"🗑️ إعادة تعيين",
     about:"حول التطبيق",
-    about_d:"تطبيق تتبع المطابقة واحترام خطة المراقبة PDS Ferrage (قسم F2: 301 نقطة فحص و50 معيار احترام — قسم P21: 135 نقطة فحص و50 معيار احترام). يعمل ويدعم تصدير Excel بدون إنترنت.",
-    ver:"الإصدار 2.9 · 26/12/2026",
+    about_d:"تطبيق تتبع المطابقة واحترام خطة المراقبة PDS Ferrage (قسم F2: 301 نقطة فحص و50 معيار احترام — قسم P21: 189 نقطة فحص و50 معيار احترام). يعمل ويدعم تصدير Excel بدون إنترنت.",
+    ver:"الإصدار 3.0 · 02/01/2027",
     rst_t:"⚠️ إعادة تعيين {m}",rst_b:"هل تريد مسح التعديلات المحلية لهذا القسم واستعادة البيانات الافتراضية؟",
     cancel:"إلغاء",confirm:"تأكيد",on:"مفعّل",off:"معطّل",
     tr_done:"تمت الترجمة ✔",rst_done:"تمت استعادة البيانات ✔",ex_ok:"تم تحميل ملف Excel ✔",
@@ -1299,6 +1302,8 @@ const DEF_SB_URL="https://gjtzgafcrvaaepaweouy.supabase.co",DEF_SB_KEY="sb_publi
 let _sv="d";try{const x=localStorage.getItem("synthese_view");if(["d","s","r","x","p"].includes(x))_sv=x}catch(e){}let _su=DATA.uep[0];try{const u=localStorage.getItem("synthese_uep_"+mod);if(u&&DATA.uep.includes(u))_su=u}catch(e){}let view=_sv,uep=_su,q="",fb="",sbUrl=DEF_SB_URL,sbKey=DEF_SB_KEY,opName="";
 try{fb=localStorage.getItem("synthese_fb")||"";sbUrl=localStorage.getItem("synthese_sb_url")||DEF_SB_URL;sbKey=(localStorage.getItem("synthese_sb_key")||DEF_SB_KEY).replace(/^Sb_publishable_/,"sb_publishable_");opName=localStorage.getItem("synthese_op")||""}catch(e){}
 const isOnlineCfg=()=>Boolean(fb||(sbUrl&&sbKey));
+const isSb=()=>Boolean(sbUrl&&sbKey);
+const _buildWkCats=(dates)=>{const base=["S50","S51","S52","S01","S02","S03","S04","S05","S06","S07","S08","S09"];const set=new Set(base);const extra=[];(dates||[]).forEach(d=>{if(!d)return;const w=isoWeekInfo(d).sem;if(w&&!set.has(w)){set.add(w);extra.push(w);}});return base.concat(extra);};
 let AUDITS=[];try{AUDITS=JSON.parse(localStorage.getItem("synthese_audits")||"[]")}catch(e){}
 function logAudit(entry){
   AUDITS.unshift({ts:Date.now(),op:opName||S.shift,mod,date:S.date,...entry});
@@ -1307,7 +1312,8 @@ function logAudit(entry){
   if(sbUrl&&sbKey)sbUpsert(MODS[mod].fb+"_audit",AUDITS);
   else if(fb)fetch(`${fb}/${MODS[mod].fb}/audit.json`,{method:"PUT",body:JSON.stringify(AUDITS)}).catch(()=>{});
 }
-function sbHdr(prefer){const h={"apikey":sbKey,"Content-Type":"application/json"};if(sbKey.startsWith("eyJ"))h["Authorization"]="Bearer "+sbKey;if(prefer)h["Prefer"]=prefer;return h}
+function _getSbToken(){try{const s=JSON.parse(localStorage.getItem("pds3_sb_session")||"null");return s&&s.access_token?s.access_token:""}catch(e){return""}}
+function sbHdr(prefer){const h={"apikey":sbKey,"Content-Type":"application/json"};const t=_getSbToken();if(t)h["Authorization"]="Bearer "+t;else if(sbKey.startsWith("eyJ"))h["Authorization"]="Bearer "+sbKey;if(prefer)h["Prefer"]=prefer;return h}
 function sbUpsert(id,data){return fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify({id,data,updated_at:new Date().toISOString()})})}
 function buildShSlice(curMod,stObj,sh,ts){
   const isF2=curMod==="f2",sc={A:"J",B:"K",C:"L",N:"L"}[sh],rc={A:"E",B:"F",C:"G",N:"G"}[sh];
@@ -1337,7 +1343,7 @@ function mergeShSlice(curMod,target,sl){
   return true;
 }
 const saveHist=(localOnly=false)=>{const h=HISTS[mod],now=Date.now(),dt=S.date,curMod=mod,shList=activeShifts();const prev=h[dt]||{};const curTs=prev._shTs?{...prev._shTs}:{};if(!localOnly){shList.forEach(sh=>{curTs[sh]=now;const dk=`${curMod}_${dt}_${sh}`;window._lastEditTs[dk]=now;window._dirtyKeys.add(dk)});S._shTs={...(S._shTs||{}),...curTs};S._autoOk={};}const snap={date:dt,shift:S.shift,pdp:Boolean(S.pdp),ctrl:{...(S.ctrl||{})},sa:JSON.parse(JSON.stringify(S.sa)),sr:JSON.parse(JSON.stringify(S.sr)),ts:localOnly?(prev.ts||0):now,_shTs:curTs};h[dt]=snap;idbPutHist(MODS[curMod].key+"_hist",h);try{const ls={};Object.keys(h).sort().slice(-30).forEach(k=>{ls[k]=h[k]});localStorage.setItem(MODS[curMod].key+"_hist",JSON.stringify(ls))}catch(e){try{const ls={};Object.keys(h).sort().slice(-10).forEach(k=>{ls[k]=h[k]});localStorage.setItem(MODS[curMod].key+"_hist",JSON.stringify(ls))}catch(e2){}}if(localOnly)return;if(sbUrl&&sbKey){const fp=MODS[curMod].fb,rows=shList.map(sh=>({id:`${fp}_hist_${dt}_${sh}`,data:buildShSlice(curMod,S,sh,now),updated_at:new Date().toISOString()}));rows.push({id:`${fp}_pdp_${dt}`,data:{pdp:Boolean(S.pdp),ts:now},updated_at:new Date().toISOString()});fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(rows)}).then(r=>{if(r&&r.ok){shList.forEach(sh=>{const dk=`${curMod}_${dt}_${sh}`;if((window._lastEditTs[dk]||0)<=now)window._dirtyKeys.delete(dk)});setSy("ok")}else setSy("off")}).catch(()=>setSy("off"))}else if(fb){fetch(`${fb}/${MODS[curMod].fb}/hist/${dt}.json`,{method:"PUT",body:JSON.stringify(snap)}).then(r=>{if(r&&r.ok)shList.forEach(sh=>{const dk=`${curMod}_${dt}_${sh}`;if((window._lastEditTs[dk]||0)<=now)window._dirtyKeys.delete(dk)})}).catch(()=>{})}};
-const save=(localOnly=false)=>{try{localStorage.setItem(MODS[mod].key,JSON.stringify(S))}catch(e){}saveHist(localOnly)};
+const save=(localOnly=false)=>{try{localStorage.setItem(MODS[mod].key,JSON.stringify(S))}catch(e){console.warn("localStorage save failed:",e);if(typeof toast==="function")toast(lang==="ar"?"تنبيه: تعذر الحفظ المحلي (الذاكرة ممتلئة)":"Alerte : sauvegarde locale impossible (quota plein)");}saveHist(localOnly)};
 function blankDay(){
   const d=MODS[mod].data,sa={},sr={},shs=["A","B","N"];
   d.sa.forEach(it=>{
@@ -1463,7 +1469,7 @@ function renderWeekBar(){
     strip.addEventListener("click",e=>{if(e.target.closest(".wk-p"))buzz()});
   }
 }
-const toast=m=>{const e=document.createElement("div");e.className="t";e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)};
+let _toTimer=null;const toast=m=>{const el=$("to");if(!el){const e=document.createElement("div");e.id="to";document.body.appendChild(e);return toast(m);}el.textContent=m;el.classList.add("on");clearTimeout(_toTimer);_toTimer=setTimeout(()=>el.classList.remove("on"),2600)};
 const shLbls=()=>["A","B","N"];
 const shDisp=sh=>sh==="C"?"N":sh;
 const normSh=sh=>sh==="C"?"N":sh;
@@ -1586,8 +1592,15 @@ async function pull(force){
   try{
     let j={hist:{},shSlices:[],pdp:{},audit:null};
     if(sbUrl&&sbKey){
-      const rows=await(await fetch(`${sbUrl}/rest/v1/k3_sync?id=like.${fp}_*&select=id,data`,{headers:sbHdr()})).json();
+      window._sbCursor=window._sbCursor||{};
+      const _curIso=(!force&&window._sbCursor[fp])||"";
+      const _since=_curIso?new Date(Date.parse(_curIso)-5000).toISOString():"";
+      const _qUrl=`${sbUrl}/rest/v1/k3_sync?id=like.${fp}_*&select=id,data,updated_at`+(_since?`&updated_at=gt.${encodeURIComponent(_since)}`:"");
+      const rows=await(await fetch(_qUrl,{headers:sbHdr()})).json();
       if(!Array.isArray(rows))throw new Error("Supabase error");
+      let _maxT=_curIso?Date.parse(_curIso):0;
+      rows.forEach(r=>{const t=r&&r.updated_at?Date.parse(r.updated_at):0;if(t>_maxT)_maxT=t;});
+      if(_maxT>0)window._sbCursor[fp]=new Date(_maxT).toISOString();
       rows.forEach(row=>{
         const id=row.id||"";
         if(id.startsWith(fp+"_hist_")){
@@ -1979,7 +1992,7 @@ async function exportWeeklyByTeamPdf(targetMod){
     const rng=validDates.length?fmtD(validDates[0])+" → "+fmtD(validDates[validDates.length-1]):"";
     const ueps=mData.uep||[],techs=mData.tech||[];
     const weekDays=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
-    const wkCats=["S50","S51","S52","S01","S02","S03","S04","S05","S06","S07","S08","S09"];
+    const wkCats=_buildWkCats(Object.keys(histObj||{}).concat(validDates));
     const teams=shLbls();
     const norm=v=>String(v||"").trim().toLowerCase().replace(/\s+/g," ");
     const defForSh=(r,saObj,sh)=>{
@@ -2189,8 +2202,10 @@ async function exportWeeklyByTeamPdf(targetMod){
       <button class="p-btn" onclick="window.print()">🖨️ Enregistrer en PDF</button>
       <script>window.addEventListener("load",()=>setTimeout(()=>{try{window.print()}catch(e){}},350));<\/script>
     </body></html>`;
-    const win=window.open("","_blank");
-    if(win){win.document.open();win.document.write(docHtml);win.document.close();}
+    const _pBlob=new Blob([docHtml],{type:"text/html;charset=utf-8"});
+    const _pUrl=URL.createObjectURL(_pBlob);
+    const win=window.open(_pUrl,"_blank");
+    if(win){setTimeout(()=>URL.revokeObjectURL(_pUrl),60000);}
     else{
       const blob=new Blob([docHtml],{type:"text/html;charset=utf-8"});
       const aEl=document.createElement("a");aEl.href=URL.createObjectURL(blob);
@@ -2356,8 +2371,10 @@ async function exportTousPdf(){
       <button class="p-btn" onclick="window.print()">🖨️ Enregistrer en PDF</button>
       <script>window.addEventListener("load",()=>setTimeout(()=>{try{window.print()}catch(e){}},350));<\/script>
     </body></html>`;
-    const win=window.open("","_blank");
-    if(win){win.document.open();win.document.write(docHtml);win.document.close();}
+    const _pBlob=new Blob([docHtml],{type:"text/html;charset=utf-8"});
+    const _pUrl=URL.createObjectURL(_pBlob);
+    const win=window.open(_pUrl,"_blank");
+    if(win){setTimeout(()=>URL.revokeObjectURL(_pUrl),60000);}
     else{
       const blob=new Blob([docHtml],{type:"text/html;charset=utf-8"});
       const aEl=document.createElement("a");aEl.href=URL.createObjectURL(blob);
@@ -2482,7 +2499,7 @@ function k3Dash(a,b,n,op,er){
   ueps.forEach((u,i)=>techs.forEach((t,j)=>{const vals=dayMatArr.map(m=>(m[i]&&m[i][j])||0);if(vals.some(v=>v>0))s2ComboSeries.push({name:u+" – "+t,color:getTechCol(t),uTag:u.replace(/\s+/g,"").slice(0,5),vals})}));
   s2ComboSeries.sort((x,y)=>y.vals.reduce((a,b)=>a+b,0)-x.vals.reduce((a,b)=>a+b,0));
   const dayComboTable=s2ComboSeries.length?`<div class="sc"><table><tr><th>${lang==="ar"?"اليوم":"Jour"}</th>${s2ComboSeries.map(sr=>`<th>${esc(sr.name)}</th>`).join("")}<th>TOTAL</th></tr>${shownDays.map((d,di)=>{const rv=s2ComboSeries.map(sr=>sr.vals[di]||0);const rt=rv.reduce((x,y)=>x+y,0);return`<tr><td>${esc(d)}</td>${rv.map(v=>`<td class="${v?dc(v):""}">${v}</td>`).join("")}<td><b>${rt}</b></td></tr>`}).join("")}<tr><td>Total</td>${s2ComboSeries.map(sr=>`<td><b>${sr.vals.reduce((x,y)=>x+y,0)}</b></td>`).join("")}<td><b>${s2ComboSeries.reduce((sum,sr)=>sum+sr.vals.reduce((x,y)=>x+y,0),0)}</b></td></tr></table></div>`:dayTable;
-  const wkCats=["S50","S51","S52","S01","S02","S03","S04","S05","S06","S07","S08","S09"];
+  const wkCats=_buildWkCats(Object.keys(HISTS[mod]||{}).concat([S.date]));
   const wkTotals={};wkCats.forEach(w=>{wkTotals[w]=ueps.map(()=>0)});
   const seenWkDates=new Set();
   const addDayToWk=(dStr,saObj,isPdpDay)=>{
@@ -2515,12 +2532,7 @@ let op=0;const ec=[],er=[];
 DATA.sa.forEach(r=>{const o=S.sa[r.r];if(!o)return;activeShifts().forEach(sh=>{if(o[SC[sh]]==="NOK"){const f=getShFields("sa",r.r,sh);ec.push({r,sh,f});if(f[sK]!=="Clôturé")op++}})});
 DATA.re.forEach(r=>{const o=S.sr[r.r];if(!o)return;activeShifts().forEach(sh=>{if(o[RC[sh]]==="NOK"){const f=getShFields("sr",r.r,sh);er.push({r,sh,f});if(f.K!=="Clôturé")op++}})});
 if(S.pdp){return k3Dash([0,0],[0,0],0,0,[]);}return k3Dash(a,b,n,op,er);
-return`<div class="k"><div><span>${T("k_conf")}</span><b class="${cls(rt(a))}">${pc(rt(a))}</b></div><div><span>${T("k_real")}</span><b>${a[0]+a[1]} / ${n}</b></div><div><span>${T("k_ec")}</span><b>${a[1]}</b></div><div><span>${T("k_resp")}</span><b class="${cls(rt(b))}">${pc(rt(b))}</b></div><div><span>${T("k_er")}</span><b>${b[1]}</b></div><div><span>${T("k_op")}</span><b>${op}</b></div></div>
-<h3>${T("h_conf")} — P21</h3><div class="card">${mat(DATA.uep,DATA.tech,(u,c)=>rt(agg(r=>r.u===u&&r.t===c)),c=>rt(agg(r=>r.t===c)))}</div>
-<h3>${T("h_ec")}</h3><div class="card">${ec.slice(0,15).map(x=>`<div class="m"><b>${esc(x.r.u)}</b> · ${esc(x.r.t)} (${esc(shDisp(x.sh))}) · ${esc(x.r.g)} — ${esc(x.f[pK])}</div>`).join("")||T("none")}${ec.length>15?`<div class="m">+ ${ec.length-15} ${T("more")}</div>`:""}</div>
-<h3>${T("h_resp")}</h3><div class="card">${mat(DATA.uep,DATA.crit,(u,c)=>rt(agr(r=>r.u===u&&r.c===c)),c=>rt(agr(r=>r.c===c)))}</div>
-<h3>${T("h_er")}</h3><div class="card">${er.map(x=>`<div class="m"><b>${esc(x.r.u)}</b> · ${esc(x.r.c)} (${esc(shDisp(x.sh))}) — ${esc(x.f.H)}</div>`).join("")||T("none")}</div>`}
-const stOpt=["","À faire","En cours","Clôturé"];
+}const stOpt=["","À faire","En cours","Clôturé"];
 function fields(kind,r,o,mesure,cm,sh){const k=kind==="sa"?{nb:"M",v:"N",p:"O",i:"P",d:"Q",s:"R"}:{p:"H",i:"I",d:"J",s:"K"};
 const ro=(S.shift==="Tous"||sh!==S.shift||isPastLocked(S.date))?"disabled":"";const inp=(c,t,ph)=>`<input ${ro} type="${t}" data-k="${kind}" data-r="${r}" data-sh="${esc(sh)}" data-c="${c}" placeholder="${ph}" value="${esc(o[c])}">`;
 const stLbl=T("st");
@@ -2611,7 +2623,8 @@ async function importXlsx(file){
     const utg={};
     DATA.sa.forEach(it=>{const k=[it.u,it.t,it.g].map(x=>(x||"").trim()).join("|");(utg[k]||(utg[k]=[])).push(it.r)});
     const used={};
-    for(let r=5;r<=310;r++){
+    const _maxR=Math.max(310,...DATA.sa.map(it=>Number(it.r)||0),...Object.keys(s1).map(k=>parseInt(k.replace(/\D+/g,""),10)||0));
+    for(let r=5;r<=_maxR;r++){
       if(!s1["A"+r])continue;
       let tr=r;
       if(isOld){
@@ -2652,7 +2665,7 @@ async function importXlsx(file){
       });
     });
     if(!isOld){S.shift=normSh(fileEq);$("sh").value=normSh(fileEq)}
-    save();if(fb)syncNow();
+    save();if(isOnlineCfg())syncNow();
     setView("d");
     toast((lang==="ar"?"تم استيراد ملف Excel ليوم ":"Excel importé : ")+fileDate);
   }catch(e){toast("Import Excel erreur : "+e.message)}
@@ -2881,6 +2894,7 @@ async function exportAllTeamsXlsx(){
     });
     const setFV=(x,ref,v,num)=>{const re=new RegExp('<c r="'+ref+'"([^>]*?)><f>([\\s\\S]*?)<\\/f>(?:<v\\s*\\/>|<v(?:\\s[^>/]*)?>[\\s\\S]*?<\\/v>)?<\\/c>');const m=x.match(re);if(!m)return x;let attr=m[1].replace(/\s*t="[^"]*"/g,"");const isNum=Boolean(num)&&typeof v==="number"&&Number.isFinite(v);const isEmpty=v===""||v==null||(num&&!isNum);if(!isEmpty&&!isNum)attr+=' t="str"';return x.replace(re,()=>`<c r="${ref}"${attr}><f>${m[2]}</f>${isEmpty?'':`<v>${esc(_xlClean(v))}</v>`}</c>`)};
     pXml=pXml.includes('<c r="C3"')&&/<c r="C3"[^>]*><f>/.test(pXml)?setFV(pXml,"C3",ser(S.date),true):setC(pXml,"C3",ser(S.date));pXml=setC(pXml,"H3","A+B+N");
+    if(acts.length>25)toast((lang==="ar"?"تنبيه: تم تصدير أول 25 إجراء فقط من أصل ":"Attention : seuls les 25 premiers plans sur ")+acts.length+(lang==="ar"?"":" exportés"));
     for(let idx=0;idx<25;idx++){
       const row=5+idx,it=acts[idx];
       pXml=setFV(pXml,"B"+row,it?idx+1:"",!!it);pXml=setFV(pXml,"C"+row,it?it.u:"",false);pXml=setFV(pXml,"D"+row,it?it.eq:"",false);pXml=setFV(pXml,"E"+row,it?it.g:"",false);pXml=setFV(pXml,"F"+row,it?it.act:"",false);pXml=setFV(pXml,"G"+row,it?it.pil:"",false);pXml=setFV(pXml,"H"+row,it&&it.del!==""?it.del:"",!!(it&&it.del!==""));pXml=setFV(pXml,"I"+row,it?it.st:"",false);
@@ -2891,6 +2905,7 @@ async function exportAllTeamsXlsx(){
       const r=item.r,o=S.sr[r]||{};
       ["E","F","G"].forEach((rc,i)=>{const sh=["A","B","N"][i];b=setC(b,rc+r,o[rc]||"");if(o[rc]==="NOK"){const sf=(o.bySh&&o.bySh[sh])||{};b=_xlFitText(b,r,[[sf.H,28],[sf.I,14]],22);srActs.push({u:item.u,eq:shDisp(sh),c:item.c,act:sf.H||"",pil:sf.I||"",del:ser(sf.J||""),st:sf.K||"À faire"})}});
     });
+    if(srActs.length>30)toast((lang==="ar"?"تنبيه: تم تصدير أول 30 إجراء احترام PDS فقط من أصل ":"Attention : seuls les 30 premiers plans PDS sur ")+srActs.length+(lang==="ar"?"":" exportés"));
     for(let idx=0;idx<30;idx++){
       const row=34+idx,it=srActs[idx];
       pXml=setFV(pXml,"B"+row,it?idx+1:"",!!it);pXml=setFV(pXml,"C"+row,it?it.u:"",false);pXml=setFV(pXml,"D"+row,it?it.eq:"",false);pXml=setFV(pXml,"E"+row,it?it.c:"",false);pXml=setFV(pXml,"F"+row,it?it.act:"",false);pXml=setFV(pXml,"G"+row,it?it.pil:"",false);pXml=setFV(pXml,"H"+row,it&&it.del!==""?it.del:"",!!(it&&it.del!==""));pXml=setFV(pXml,"I"+row,it?it.st:"",false);
@@ -2946,7 +2961,7 @@ function applyLangUI(){
   document.documentElement.lang=lang;
   document.documentElement.dir=lang==="ar"?"rtl":"ltr";
   const ht=T(mod==="f2"?"title_f2":"title_p21");
-  document.title=ht;if(typeof paintHdrCtrl==="function")paintHdrCtrl();if(typeof syncTopCtrlSelect==="function")syncTopCtrlSelect();if(typeof syncTopCtrlSelect==="function")syncTopCtrlSelect();
+  document.title=ht;if(typeof paintHdrCtrl==="function")paintHdrCtrl();if(typeof syncTopCtrlSelect==="function")syncTopCtrlSelect();
   const navLbls=T("nav");
   document.querySelectorAll("nav button span").forEach((sp,i)=>{if(navLbls[i])sp.textContent=navLbls[i]});
   const thirdOpt=$("sh").children[2];if(thirdOpt){thirdOpt.value="N";thirdOpt.textContent="N";if(typeof S!=="undefined"&&S&&S.shift)$("sh").value=normSh(S.shift)}
@@ -2998,7 +3013,8 @@ function render(){paintArch();if(typeof renderWeekBar==="function")renderWeekBar
     if($("rst_btn"))$("rst_btn").onclick=()=>{const m=mod==="f2"?"F2":"P21";$("rsmt").textContent=T("rst_t").replace("{m}",m);$("rsmb").textContent=T("rst_b");$("rsm").classList.add("on")};
   }
 }
-const DEL_CODE="U674501";
+const _DEL_HASH="651c00c7997816d9e4bc4850c994b97c4ee2f70d7680122ec6c60889cbca6f4b";
+async function _verifyDelCode(v){const s="pds3:"+String(v||"").trim();if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("")===_DEL_HASH;}return false;}
 let _codCb=null;
 function askCode(title,desc,onOk){
   _codCb=onOk;
@@ -3013,8 +3029,9 @@ function askCode(title,desc,onOk){
   setTimeout(()=>{$("codi").focus()},60);
 }
 function _codClose(){$("codm").classList.remove("on");_codCb=null}
-function _codSubmit(){
-  if(($("codi").value||"").trim()!==DEL_CODE){
+async function _codSubmit(){
+  const _ok=await _verifyDelCode($("codi").value);
+  if(!_ok){
     $("coderr").textContent=lang==="ar"?"الرمز السري غير صحيح":"Code secret incorrect";
     $("codi").value="";$("codi").focus();
     return;
@@ -3030,15 +3047,15 @@ $("rsm").onclick=e=>{if(e.target===$("rsm"))$("rsm").classList.remove("on")};
 $("rso").onclick=()=>{$("rsm").classList.remove("on");askCode(lang==="ar"?"🔒 تأكيد إعادة التعيين":"🔒 Confirmer la réinitialisation",lang==="ar"?"أدخل الرمز السري لمسح بيانات هذا القسم واستعادة الوضع الافتراضي.":"Entrez le code secret pour effacer les données locales de cette synthèse.",()=>{try{localStorage.removeItem(MODS[mod].key)}catch(e){}STATES[mod]=loadState(MODS[mod]);S=STATES[mod];$("dt").value=S.date;$("sh").value=normSh(S.shift);toast(T("rst_done"));render()})};
 document.querySelectorAll(".swb").forEach(b=>b.onclick=()=>switchMod(b.dataset.mod));
 let prevView=view!=="p"?view:"d";
-function setView(v){view=v;try{localStorage.setItem("synthese_view",v)}catch(e){}if(v!=="p")prevView=v;document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));$("setb").classList.toggle("on",v==="p");render();scrollTo(0,0)}
+function setView(v){view=v;try{localStorage.setItem("synthese_view",v)}catch(e){}if(v!=="p")prevView=v;document.querySelectorAll("nav button,aside .nvb").forEach(x=>x.classList.toggle("on",x.dataset.v===v));$("setb").classList.toggle("on",v==="p");render();scrollTo(0,0)}
 $("setb").onclick=()=>setView(view==="p"?prevView:"p");
 document.querySelectorAll("nav button").forEach(b=>{b.classList.toggle("on",b.dataset.v===view);b.onclick=()=>setView(b.dataset.v)});if(view==="p")$("setb").classList.add("on");
-$("m").addEventListener("click",e=>{const t=e.target.closest("[data-u],[data-okall],[data-unpdp],[data-unlock-day],[data-lock-day],.v");if(!t)return;if(t.dataset.unlockDay){askCode(lang==="ar"?"🔒 فتح تعديل الأرشيف":"🔒 Déverrouiller l'archive",lang==="ar"?`أدخل الرمز السري للسماح بتعديل بيانات يوم ${S.date}.`:`Entrez le code secret pour modifier le jour ${S.date}.`,()=>{_unlockedDates.add(S.date);toast(lang==="ar"?"تم فتح التعديل مؤقتاً لهذا اليوم":"Archive déverrouillée temporairement");render()});return}if(t.dataset.lockDay){_unlockedDates.delete(S.date);toast(lang==="ar"?"تمت إعادة قفل هذا اليوم":"Archive reverrouillée");render();return}if(t.dataset.unpdp){if(isPastLocked(S.date)){askCode(lang==="ar"?"🔒 يوم ماضٍ مقفل":"🔒 Jour passé verrouillé",lang==="ar"?"أدخل الرمز السري لإلغاء PDP لهذا اليوم الماضي.":"Entrez le code secret pour annuler PDP sur ce jour passé.",()=>{_unlockedDates.add(S.date);S.pdp=false;save();render()});return}S.pdp=false;save();render();return}if(t.dataset.u){uep=t.dataset.u;try{localStorage.setItem("synthese_uep_"+mod,uep)}catch(e){}render();return}const clrSh=(kind,r,col)=>{const sh=kind==="sa"?({J:"A",K:"B",L:"C"}[col]||S.shift):({E:"A",F:"B",G:"C"}[col]||S.shift);const ks=kind==="sa"?["M","N","O","Q","R"]:["H","J","K"];ks.forEach(x=>setShField(kind,r,sh,x,""))};
+$("m").addEventListener("click",e=>{const t=e.target.closest("[data-u],[data-okall],[data-unpdp],[data-unlock-day],[data-lock-day],.v");if(!t)return;if(t.dataset.unlockDay){askCode(lang==="ar"?"🔒 فتح تعديل الأرشيف":"🔒 Déverrouiller l'archive",lang==="ar"?`أدخل الرمز السري للسماح بتعديل بيانات يوم ${S.date}.`:`Entrez le code secret pour modifier le jour ${S.date}.`,()=>{_unlockedDates.add(S.date);toast(lang==="ar"?"تم فتح التعديل مؤقتاً لهذا اليوم":"Archive déverrouillée temporairement");render()});return}if(t.dataset.lockDay){_unlockedDates.delete(S.date);toast(lang==="ar"?"تمت إعادة قفل هذا اليوم":"Archive reverrouillée");render();return}if(t.dataset.unpdp){if(isPastLocked(S.date)){askCode(lang==="ar"?"🔒 يوم ماضٍ مقفل":"🔒 Jour passé verrouillé",lang==="ar"?"أدخل الرمز السري لإلغاء PDP لهذا اليوم الماضي.":"Entrez le code secret pour annuler PDP sur ce jour passé.",()=>{_unlockedDates.add(S.date);S.pdp=false;save();render()});return}S.pdp=false;save();render();return}if(t.dataset.u){uep=t.dataset.u;try{localStorage.setItem("synthese_uep_"+mod,uep)}catch(e){}render();return}
 if(t.dataset.okall){if(isPastLocked(S.date)){toast(lang==="ar"?"هذا اليوم مقفل — أدخل الرمز السري أولاً":"Jour verrouillé — entrez le code secret");return}if(S.shift==="Tous"){toast(lang==="ar"?"اختر فريقك أولاً (A أو B أو N)":"Sélectionnez d'abord votre équipe (A, B ou N)");return}const kind=t.dataset.okall,isS=kind==="sa",src=isS?DATA.sa:DATA.re,cs=isS?["J","K","L"]:["E","F","G"],lb=shLbls(),act=[cs[Math.max(0,lb.indexOf(normSh(S.shift)))]];const rows=src.filter(r=>r.u===uep&&(!q||(r.g||r.d||"").toLowerCase().includes(q.toLowerCase())||(r.t||r.c||"").toLowerCase().includes(q.toLowerCase())));rows.forEach(r=>{const o=S[kind][r.r]||(S[kind][r.r]={});act.forEach(c=>{o[c]="OK"});push(kind,r.r)});save();toast(lang==="ar"?"تمت تعبئة الكل بالأخضر ✔":"Tout passé en OK ✔");render();return}
 const{k,r,c}=t.dataset,lb=shLbls(),cs=k==="sa"?["J","K","L"]:["E","F","G"];if(isPastLocked(S.date)){toast(lang==="ar"?"هذا اليوم مقفل — أدخل الرمز السري أولاً":"Jour verrouillé — entrez le code secret");return}if(S.shift==="Tous"){toast(lang==="ar"?"اختر فريقك أولاً (A أو B أو N) للتعديل":"Sélectionnez votre équipe (A, B ou N) pour modifier");return}const actCol=cs[Math.max(0,lb.indexOf(normSh(S.shift)))];if(c!==actCol){toast(lang==="ar"?`هذا الحقل خاص بالفريق ${shDisp(lb[cs.indexOf(c)])} ولا يمكنك تغييره`:`Verrouillé : réservé à l'équipe ${shDisp(lb[cs.indexOf(c)])}`);return}const o=S[k][r]||(S[k][r]={}),seq=k==="sa"?["","OK","NOK"]:["","OK","NOK","NA"];const curV=o[c]||"";o[c]=seq[(seq.indexOf(curV)+1)%seq.length];/* preserve plan d'action & details hidden until NOK */const it=(k==="sa"?DATA.sa:DATA.re).find(x=>x.r==r);logAudit({sh:shDisp(lb[cs.indexOf(c)]||S.shift),lbl:(it?it.u+" · "+(it.g||it.c):"#"+r),val:o[c]||"—"});save();push(k,r);render()});
 $("m").addEventListener("input",e=>{const t=e.target;if(t.id==="q"){q=t.value;const p=t.selectionStart;render();const n=$("q");n.focus();n.setSelectionRange(p,p);return}if(!t.dataset.c)return;if(isPastLocked(S.date)||S.shift==="Tous"||(t.dataset.sh&&t.dataset.sh!==S.shift))return;const sh=t.dataset.sh||S.shift;setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);try{localStorage.setItem(MODS[mod].key,JSON.stringify(STATES[mod]))}catch(ex){}clearTimeout(t._t);t._t=setTimeout(()=>{save();push(t.dataset.k,t.dataset.r)},350)});
 $("m").addEventListener("focusout",()=>{setTimeout(()=>{if(window._needRender&&!isEd()){window._needRender=false;render()}},180)});
-$("m").addEventListener("change",e=>{const t=e.target;if(t.tagName==="SELECT"&&t.dataset.ctrlSh){const sh=t.dataset.ctrlSh;if(isPastLocked(S.date)||S.shift==="Tous"||sh!==S.shift)return;if(!S.ctrl)S.ctrl={};S.ctrl[sh]=t.value;logAudit({sh:shDisp(sh),lbl:"Contrôleur · "+S.date,val:t.value||"—"});save();if(typeof sbUpsert==="function"&&typeof isSb==="function"&&isSb()){const fp=MODS[mod].fb;sbUpsert(`${fp}_hist_${S.date}_${sh}`,buildShSlice(mod,S,sh,Date.now())).catch(()=>{})}if(typeof paintHdrCtrl==="function")paintHdrCtrl();if(typeof syncTopCtrlSelect==="function")syncTopCtrlSelect();if(typeof syncTopCtrlSelect==="function")syncTopCtrlSelect();toast((lang==="ar"?"تم حفظ المدقق: ":"Contrôleur enregistré : ")+(t.value||"—"));return}if(t.tagName==="SELECT"&&t.dataset.c){if(isPastLocked(S.date)||S.shift==="Tous"||(t.dataset.sh&&t.dataset.sh!==S.shift))return;const sh=t.dataset.sh||S.shift;setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);save();push(t.dataset.k,t.dataset.r);if(view==="d")render()}});
+$("m").addEventListener("change",e=>{const t=e.target;if(t.tagName==="SELECT"&&t.dataset.ctrlSh){const sh=t.dataset.ctrlSh;if(isPastLocked(S.date)||S.shift==="Tous"||sh!==S.shift)return;if(!S.ctrl)S.ctrl={};S.ctrl[sh]=t.value;logAudit({sh:shDisp(sh),lbl:"Contrôleur · "+S.date,val:t.value||"—"});save();if(typeof sbUpsert==="function"&&typeof isSb==="function"&&isSb()){const fp=MODS[mod].fb;sbUpsert(`${fp}_hist_${S.date}_${sh}`,buildShSlice(mod,S,sh,Date.now())).catch(()=>{})}if(typeof paintHdrCtrl==="function")paintHdrCtrl();if(typeof syncTopCtrlSelect==="function")syncTopCtrlSelect();toast((lang==="ar"?"تم حفظ المدقق: ":"Contrôleur enregistré : ")+(t.value||"—"));return}if(t.tagName==="SELECT"&&t.dataset.c){if(isPastLocked(S.date)||S.shift==="Tous"||(t.dataset.sh&&t.dataset.sh!==S.shift))return;const sh=t.dataset.sh||S.shift;setShField(t.dataset.k,t.dataset.r,sh,t.dataset.c,t.value);save();push(t.dataset.k,t.dataset.r);if(view==="d")render()}});
 applyLangUI();document.querySelectorAll(".swb").forEach(b=>b.classList.toggle("on",b.dataset.mod===mod));
 
 function syncTopCtrlSelect(){
@@ -3101,8 +3118,7 @@ if($("hdr_ctrl_sel")){
       const fp=MODS[mod].fb;
       sbUpsert(`${fp}_hist_${S.date}_${sh}`,buildShSlice(mod,S,sh,Date.now())).catch(()=>{});
     }
-    if(typeof paintHdrCtrl==="function")paintHdrCtrl();if(typeof syncTopCtrlSelect==="function")syncTopCtrlSelect();if(typeof syncTopCtrlSelect==="function")syncTopCtrlSelect();
-    syncTopCtrlSelect();
+    if(typeof paintHdrCtrl==="function")paintHdrCtrl();if(typeof syncTopCtrlSelect==="function")syncTopCtrlSelect();
     toast((lang==="ar"?"تم حفظ المدقق: ":"Contrôleur enregistré : ")+(e.target.value||"—"));
   };
 }
@@ -3114,7 +3130,7 @@ const setCloudTab=(t)=>{
   $("box_sb").style.display=t==="sb"?"block":"none";$("box_fb").style.display=t==="fb"?"block":"none";
 };
 $("cp_sb").onclick=()=>setCloudTab("sb");$("cp_fb").onclick=()=>setCloudTab("fb");
-$("cpy_sql").onclick=()=>{const s="create table if not exists k3_sync (id text primary key, data jsonb not null, updated_at timestamptz default now()); alter table k3_sync disable row level security;";if(navigator.clipboard)navigator.clipboard.writeText(s);toast(lang==="ar"?"تم نسخ كود SQL ✔":"SQL copié ✔")};
+$("cpy_sql").onclick=()=>{const s="create table if not exists k3_sync (id text primary key, data jsonb not null, updated_at timestamptz default now()); alter table k3_sync enable row level security;";if(navigator.clipboard)navigator.clipboard.writeText(s);toast(lang==="ar"?"تم نسخ كود SQL ✔":"SQL copié ✔")};
 if($("inst_b"))$("inst_b").onclick=async()=>{
   if(window._deferredInstall){
     try{window._deferredInstall.prompt();const ch=await window._deferredInstall.userChoice;if(ch&&ch.outcome==="accepted"){window._deferredInstall=null;updateInstBtn();}}catch(e){openInstGuide();}
@@ -3137,11 +3153,10 @@ $("fbs").onclick=()=>{
   if(isOnlineCfg()){syncNow()}else{setSy("");render()}
 };
 const _fastPull=()=>{if(!isOnlineCfg()||document.hidden||window._pullBusy||window._exportBusy)return;window._pullBusy=true;Promise.resolve(pull()).catch(()=>{}).finally(()=>{window._pullBusy=false})};
-setInterval(_fastPull,2000);
+setInterval(_fastPull,5000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)_fastPull()});
 window.addEventListener("focus",_fastPull);
 window.addEventListener("online",_fastPull);
-addEventListener("online",()=>{if(isOnlineCfg())pull()});
 pull();
 const ser=iso=>{if(iso===""||iso==null)return"";if(typeof iso==="number")return Number.isFinite(iso)?iso:"";const s=String(iso).trim();if(!s)return"";const t=Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(s)?s+"T00:00:00Z":s);return Number.isFinite(t)?Math.round((t-Date.UTC(1899,11,30))/864e5):""};
 function _xlClean(v){return String(v==null?"":v).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,"")}
@@ -3193,6 +3208,7 @@ if(mod==="f2"){
     const f=(o.bySh&&o.bySh[eq])||(o.bySh?{}:o);
     if(o[eqCol]==="NOK"&&(f.O||"").trim())saActs.push({u:item.u,eq:eqLbl,g:item.g,act:f.O||"",pil:f.P||"",del:ser(f.Q||""),st:f.R||"À faire"});
   });
+  if(saActs.length>25)toast((lang==="ar"?"تنبيه: تم تصدير أول 25 إجراء فقط من أصل ":"Attention : seuls les 25 premiers plans sur ")+saActs.length+(lang==="ar"?"":" exportés"));
   for(let idx=0;idx<25;idx++){
     const row=5+idx,it=saActs[idx];
     pXml=setFV(pXml,"B"+row,it?idx+1:"",!!it);
@@ -3214,6 +3230,7 @@ if(mod==="f2"){
       srActs.push({u:item.u,eq:eqLbl,c:item.c,act:f.H||"",pil:f.I||"",del:ser(f.J||""),st:f.K||"À faire"});
     }
   });
+  if(srActs.length>30)toast((lang==="ar"?"تنبيه: تم تصدير أول 30 إجراء احترام PDS فقط من أصل ":"Attention : seuls les 30 premiers plans PDS sur ")+srActs.length+(lang==="ar"?"":" exportés"));
   for(let idx=0;idx<30;idx++){
     const row=34+idx,it=srActs[idx];
     pXml=setFV(pXml,"B"+row,it?idx+1:"",!!it);
@@ -3238,7 +3255,7 @@ if(mod==="f2"){
   d=fillK3Synthese(d,setC,p21Shifts,S.sr,"p21");
   await updateK3Charts(z,d);
 }
-Object.entries(S.sr).forEach(([r,o])=>{const eq=S.shift==="Tous"?"B":S.shift,f=(o.bySh&&o.bySh[eq])||{},rCol={A:"E",B:"F",C:"G",N:"G"}[eq]||"F",isRNok=mod==="f2"?(o[rCol]==="NOK"):(["E","F","G"].some(c=>o[c]==="NOK"));"EFGHIJK".split("").forEach(c=>{let v;if(c<="G"){v=(mod==="f2"&&c!==rCol)?"":(o[c]||"")}else{v=c==="I"?(f.I||""):(isRNok?(f[c]||""):"")}if(c==="J"&&v)v=ser(v);b=setC(b,c+r,v)});if(isRNok)b=_xlFitText(b,r,[[f.H,28],[f.I,14]],22)});
+Object.entries(S.sr).forEach(([r,o])=>{const eq=S.shift==="Tous"?(mod==="p21"?"A":"B"):S.shift,f=(o.bySh&&o.bySh[eq])||{},rCol={A:"E",B:"F",C:"G",N:"G"}[eq]||"F",isRNok=mod==="f2"?(o[rCol]==="NOK"):(["E","F","G"].some(c=>o[c]==="NOK"));"EFGHIJK".split("").forEach(c=>{let v;if(c<="G"){v=(mod==="f2"&&c!==rCol)?"":(o[c]||"")}else{v=c==="I"?(f.I||""):(isRNok?(f[c]||""):"")}if(c==="J"&&v)v=ser(v);b=setC(b,c+r,v)});if(isRNok)b=_xlFitText(b,r,[[f.H,28],[f.I,14]],22)});
 z.file("xl/worksheets/sheet1.xml",a.replace(/<v\s*\/>/g,""));z.file("xl/worksheets/sheet2.xml",b.replace(/<v\s*\/>/g,""));z.file("xl/worksheets/sheet3.xml",d.replace(/<v\s*\/>/g,""));
 let w=await z.file("xl/workbook.xml").async("string");if(!/fullCalcOnLoad=/.test(w))w=w.replace("<calcPr ",'<calcPr fullCalcOnLoad="1" ');z.file("xl/workbook.xml",w);
 if(z.file("xl/calcChain.xml")){
@@ -3274,15 +3291,6 @@ try{if(!localStorage.getItem("k3_seed_1213_18_n_v1")){
   if(sbUrl&&sbKey&&batchB.length){
     fetch(`${sbUrl}/rest/v1/k3_sync`,{method:"POST",headers:sbHdr("resolution=merge-duplicates"),body:JSON.stringify(batchB)}).catch(()=>{});
   }
-}
-if(false&&!localStorage.getItem("k3_fix_1210_arma_v1")&&K3_SEED_HIST["2026-12-10"]){
-  const d10=JSON.parse(JSON.stringify(K3_SEED_HIST["2026-12-10"]));
-  d10.ts=Date.now();d10.pdp=false;
-  HISTS.f2["2026-12-10"]=d10;
-  localStorage.setItem(MODS.f2.key+"_hist",JSON.stringify(HISTS.f2));
-  if(STATES.f2.date==="2026-12-10"){STATES.f2.sa=JSON.parse(JSON.stringify(d10.sa));STATES.f2.sr=JSON.parse(JSON.stringify(d10.sr));STATES.f2.pdp=false;localStorage.setItem(MODS.f2.key,JSON.stringify(STATES.f2));}
-  localStorage.setItem("k3_fix_1210_arma_v1","1");
-  if(sbUrl&&sbKey)sbUpsert("synthese_k3_hist_2026-12-10",d10).catch(()=>{});
 }
 }catch(e){}
 var _s51SyncPromises=[];
@@ -3363,19 +3371,34 @@ Promise.all(["f2","p21"].map(mId=>idbGetHist(MODS[mId].key+"_hist").then(saved=>
 }))).then(res=>{
   if(res.some(n=>n>0)){_lastWkBarKey="";if(typeof isEd!=="function"||!isEd())render();}
 }).catch(()=>{});
-if("serviceWorker" in navigator){addEventListener("load",()=>{navigator.serviceWorker.getRegistrations().then(regs=>regs.forEach(r=>{try{r.update()}catch(e){}})).catch(()=>{});navigator.serviceWorker.register("sw.js?v=2.9").then(r=>{if(r&&r.update)r.update()}).catch(()=>{})});}
+if("serviceWorker" in navigator){addEventListener("load",()=>{navigator.serviceWorker.getRegistrations().then(regs=>regs.forEach(r=>{try{r.update()}catch(e){}})).catch(()=>{});navigator.serviceWorker.register("sw.js?v=3.0").then(r=>{if(r&&r.update)r.update()}).catch(()=>{})});}
 </script>
 
 <!-- ============ TEMPLATE SHELL ADAPTER (index1.html login + nav sync) ============ -->
 <script>
 (function(){
   const ACCESS_MAP = {
-    RIDA:      {n:"RIDA",      shift:"A", role:"Équipe A"},
-    LATIFA:    {n:"LATIFA",    shift:"B", role:"Équipe B"},
-    KAOUTAR:   {n:"KAOUTAR",   shift:"B", role:"Équipe B"},
-    CHIHAB:    {n:"CHIHAB",    shift:"B", role:"Équipe B"},
-    ABDELADIM: {n:"ABDELADIM", shift:"N", role:"Équipe N"}
+    RIDA:      {n:"RIDA",      email:"rida@pds.com",      shift:"A", role:"Équipe A"},
+    LATIFA:    {n:"LATIFA",    email:"latifa@pds.com",    shift:"B", role:"Équipe B"},
+    KAOUTAR:   {n:"KAOUTAR",   email:"kaoutar@pds.com",   shift:"B", role:"Équipe B"},
+    CHIHAB:    {n:"CHIHAB",    email:"chihab@pds.com",    shift:"B", role:"Équipe B"},
+    ABDELADIM: {n:"ABDELADIM", email:"abdeladim@pds.com", shift:"N", role:"Équipe N"}
   };
+  function saveSbSes(d){
+    if(!d||!d.access_token)return;
+    const exp=Date.now()+((d.expires_in||3600)*1000)-30000;
+    try{localStorage.setItem("pds3_sb_session",JSON.stringify({access_token:d.access_token,refresh_token:d.refresh_token||"",expires_at:exp,email:(d.user&&d.user.email)||""}));}catch(e){}
+  }
+  async function refreshSbSes(){
+    try{
+      const s=JSON.parse(localStorage.getItem("pds3_sb_session")||"null");
+      if(!s||!s.refresh_token||!sbUrl||!sbKey)return;
+      if(s.expires_at&&Date.now()<s.expires_at)return;
+      const r=await fetch(`${sbUrl}/auth/v1/token?grant_type=refresh_token`,{method:"POST",headers:{"apikey":sbKey,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:s.refresh_token})});
+      if(r.ok)saveSbSes(await r.json());
+    }catch(e){}
+  }
+  setInterval(refreshSbSes,300000);
   const SH_ORDER = ["A","B","N"];
   const AV_BG = [
     "linear-gradient(135deg,#1d4ed8,#38bdf8)",
@@ -3399,7 +3422,8 @@ if("serviceWorker" in navigator){addEventListener("load",()=>{navigator.serviceW
     const sub = document.getElementById("lg-sub");
     if(sub) sub.textContent = isAr ? "مطابقة التركيب • وصول آمن" : "CONFORMITÉ FERRAGE • ACCÈS SÉCURISÉ";
     const inp = document.getElementById("access-code");
-    if(inp) inp.placeholder = isAr ? "الاسم / رمز الدخول" : "Nom / Code d’accès";
+    if(inp) inp.placeholder = isAr ? "اسم المدقق (مثال: RIDA)" : "Nom du contrôleur (ex: RIDA)";
+    const pinp = document.getElementById("access-pass"); if(pinp) pinp.placeholder = isAr ? "كلمة المرور" : "Mot de passe";
     const btn = document.getElementById("login-go");
     if(btn) btn.textContent = isAr ? "دخول" : "Entrer";
     const ft = document.getElementById("lg-foot");
@@ -3481,27 +3505,112 @@ if("serviceWorker" in navigator){addEventListener("load",()=>{navigator.serviceW
     syncAsideNav();
   }
 
-  function tryLogin(){
+  async function tryLogin(){
     const inp = document.getElementById("access-code");
+    const pinp = document.getElementById("access-pass");
     const err = document.getElementById("pin-err");
+    const go = document.getElementById("login-go");
     const isAr = (typeof lang!=="undefined" && lang==="ar");
     const raw = normCode(inp && inp.value);
+    const pw = (pinp && pinp.value) || "";
     const acc = ACCESS_MAP[raw];
-    if(acc){
-      const ses = {n:acc.n, role:acc.role, shift:acc.shift};
-      try{ localStorage.setItem("pds3_session", JSON.stringify(ses)); }catch(e){}
-      if(err) err.textContent = "";
-      applySessionToApp(ses);
-      if(typeof toast==="function") toast((isAr?"مرحباً ":"Bienvenue ") + ses.n + " — " + (isAr?"الفريق ":"Équipe ") + ses.shift);
-    } else {
-      if(err) err.textContent = isAr ? "رمز الدخول غير صحيح" : "Code d’accès incorrect";
+    const shake = msg=>{
+      if(err) err.textContent = msg;
       const card = document.querySelector("#login .lg-card");
       if(card && card.animate) card.animate([
         {transform:"translateX(0)"},{transform:"translateX(-9px)"},
         {transform:"translateX(9px)"},{transform:"translateX(0)"}
       ], {duration:280});
+    };
+    if(!acc){ shake(isAr ? "اسم المدقق غير معروف" : "Nom de contrôleur inconnu"); return; }
+    if(!pw){ shake(isAr ? "يرجى إدخال كلمة المرور" : "Veuillez saisir le mot de passe"); return; }
+    if(go) go.disabled = true;
+    try{
+      if(typeof sbUrl!=="undefined" && sbUrl && sbKey){
+        const res = await fetch(`${sbUrl}/auth/v1/token?grant_type=password`,{
+          method:"POST",
+          headers:{"apikey":sbKey,"Content-Type":"application/json"},
+          body:JSON.stringify({email:acc.email,password:pw})
+        });
+        const data = await res.json().catch(()=>({}));
+        if(!res.ok || !data.access_token){
+          shake(isAr ? "كلمة المرور غير صحيحة" : "Mot de passe incorrect");
+          return;
+        }
+        saveSbSes(data);
+        const jwtShift = data.user && data.user.app_metadata && data.user.app_metadata.shift;
+        const ses = {n:acc.n, role:"Équipe "+(jwtShift||acc.shift), shift:jwtShift||acc.shift};
+        try{ localStorage.setItem("pds3_session", JSON.stringify(ses)); }catch(e){}
+        if(err) err.textContent = "";
+        if(pinp) pinp.value = "";
+        applySessionToApp(ses);
+        if(typeof pull==="function") pull();
+        if(typeof toast==="function") toast((isAr?"مرحباً ":"Bienvenue ") + ses.n + " — " + (isAr?"الفريق ":"Équipe ") + ses.shift);
+      } else {
+        shake(isAr ? "إعدادات Supabase غير مكتملة" : "Configuration Supabase manquante");
+      }
+    }catch(ex){
+      shake(isAr ? "تعذر الاتصال بالخادم — تحقق من الإنترنت" : "Connexion impossible — vérifiez Internet");
+    }finally{
+      if(go) go.disabled = false;
     }
   }
+
+
+  window._openPwChange = function(){
+    const isAr = (typeof lang!=="undefined" && lang==="ar");
+    const m = document.getElementById("pwm");
+    if(!m) return;
+    document.getElementById("pwmt").textContent = isAr ? "🔑 تغيير كلمة المرور" : "🔑 Changer le mot de passe";
+    document.getElementById("pwmd").textContent = isAr ? "أدخل كلمة المرور الجديدة (6 أحرف على الأقل)." : "Choisissez un nouveau mot de passe (6 caractères minimum).";
+    document.getElementById("pwi_1").placeholder = isAr ? "كلمة المرور الجديدة" : "Nouveau mot de passe";
+    document.getElementById("pwi_2").placeholder = isAr ? "تأكيد كلمة المرور" : "Confirmer le mot de passe";
+    document.getElementById("pwc").textContent = isAr ? "إلغاء" : "Annuler";
+    document.getElementById("pwo").textContent = isAr ? "حفظ" : "Enregistrer";
+    document.getElementById("pwerr").textContent = "";
+    document.getElementById("pwi_1").value = "";
+    document.getElementById("pwi_2").value = "";
+    m.classList.add("on");
+    setTimeout(()=>document.getElementById("pwi_1").focus(), 60);
+  };
+  (function wirePwModal(){
+    const m=document.getElementById("pwm"), c=document.getElementById("pwc"), o=document.getElementById("pwo");
+    if(!m||!c||!o) return;
+    const close=()=>m.classList.remove("on");
+    c.onclick=close;
+    m.onclick=e=>{if(e.target===m)close()};
+    o.onclick=async()=>{
+      const isAr=(typeof lang!=="undefined"&&lang==="ar");
+      const p1=(document.getElementById("pwi_1").value||"");
+      const p2=(document.getElementById("pwi_2").value||"");
+      const err=document.getElementById("pwerr");
+      if(p1.length<6){err.textContent=isAr?"كلمة المرور يجب أن تكون 6 أحرف على الأقل":"6 caractères minimum";return;}
+      if(p1!==p2){err.textContent=isAr?"كلمتا المرور غير متطابقتين":"Les mots de passe ne correspondent pas";return;}
+      const tok=typeof _getSbToken==="function"?_getSbToken():"";
+      if(!tok){err.textContent=isAr?"يجب تسجيل الدخول أولاً":"Session expirée — reconnectez-vous";return;}
+      o.disabled=true;
+      try{
+        const r=await fetch(`${sbUrl}/auth/v1/user`,{method:"PUT",headers:{"apikey":sbKey,"Authorization":"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify({password:p1})});
+        if(!r.ok){const d=await r.json().catch(()=>({}));err.textContent=(d.msg||d.error_description||"Erreur");return;}
+        close();
+        if(typeof toast==="function") toast(isAr?"تم تغيير كلمة المرور بنجاح ✔":"Mot de passe modifié ✔");
+      }catch(ex){err.textContent=isAr?"تعذر الاتصال بالخادم":"Erreur réseau";}
+      finally{o.disabled=false;}
+    };
+  })();
+  // Add small password-change button inside sidebar footer if present
+  const _af = document.querySelector(".aside-foot");
+  if(_af && !document.getElementById("pw-btn")){
+    const b = document.createElement("button");
+    b.type="button"; b.id="pw-btn"; b.className="bsm";
+    b.style.cssText="margin-left:auto;padding:4px 7px;font-size:12px";
+    b.title="Changer le mot de passe / تغيير كلمة المرور";
+    b.textContent="🔑";
+    b.onclick=window._openPwChange;
+    _af.appendChild(b);
+  }
+  const _pinp = document.getElementById("access-pass");
+  if(_pinp) _pinp.addEventListener("keydown", e=>{if(e.key==="Enter"){e.preventDefault();tryLogin();}});
 
   // Bind desktop aside navigation buttons to index.html's setView
   document.querySelectorAll("aside .nvb").forEach(btn=>{
@@ -3569,7 +3678,7 @@ if("serviceWorker" in navigator){addEventListener("load",()=>{navigator.serviceW
     accessInp.addEventListener("input", ()=>{ const er=document.getElementById("pin-err"); if(er) er.textContent=""; });
   }
   if(logoutBtn) logoutBtn.addEventListener("click", ()=>{
-    try{ localStorage.removeItem("pds3_session"); }catch(e){}
+    try{ localStorage.removeItem("pds3_session");localStorage.removeItem("pds3_sb_session"); }catch(e){}
     SESSION = null;
     window._SESSION = null;
     const loginEl = document.getElementById("login");
